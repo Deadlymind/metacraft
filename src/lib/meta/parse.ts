@@ -53,7 +53,8 @@ function collect(html: string): Found {
     links: new Map(),
     charsetCount: 0,
     lang: doc.documentElement.getAttribute("lang"),
-    hasHtmlElement: /<html[\s>]/i.test(html),
+    // Comments are left out: MetaCraft's own output starts with one that mentions <html lang="en">.
+    hasHtmlElement: /<html[\s>]/i.test(html.replace(/<!--[\s\S]*?-->/g, "")),
     jsonLd: [],
     jsonLdErrors: 0,
     jsonLdCount: 0,
@@ -74,13 +75,15 @@ function collect(html: string): Found {
       found.charsetCount += 1;
       continue;
     }
-    const key = (el.getAttribute("property") ?? el.getAttribute("name") ?? "").trim().toLowerCase();
-    if (!key) continue;
-    // A theme colour per colour scheme is legitimate, so only the unconditional one is recorded.
-    if (key === "theme-color" && el.hasAttribute("media")) continue;
-    const list = found.meta.get(key) ?? [];
-    list.push((el.getAttribute("content") ?? "").trim());
-    found.meta.set(key, list);
+    // One tag may carry both: <meta name="description" property="og:description" content="...">.
+    const keys = [...new Set([el.getAttribute("property"), el.getAttribute("name")].map((k) => (k ?? "").trim().toLowerCase()).filter(Boolean))];
+    for (const key of keys) {
+      // A theme colour per colour scheme is legitimate, so only the unconditional one is recorded.
+      if (key === "theme-color" && el.hasAttribute("media")) continue;
+      const list = found.meta.get(key) ?? [];
+      list.push((el.getAttribute("content") ?? "").trim());
+      found.meta.set(key, list);
+    }
   }
 
   for (const el of doc.querySelectorAll("link[rel]")) {

@@ -68,16 +68,18 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
       const candidate = line ? `${line} ${word}` : word;
       if (ctx.measureText(candidate).width <= maxWidth || !line) {
         line = candidate;
-        // A single word wider than the box is broken by characters.
-        while (ctx.measureText(line).width > maxWidth && line.length > 1) {
-          let cut = line.length - 1;
-          while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut -= 1;
-          lines.push(line.slice(0, cut));
-          line = line.slice(cut);
-        }
       } else {
         lines.push(line);
         line = word;
+      }
+      // A single word wider than the box is broken by characters, wherever on the line it starts.
+      while (ctx.measureText(line).width > maxWidth && line.length > 1) {
+        let cut = line.length - 1;
+        while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut -= 1;
+        // Never between the two halves of an emoji.
+        if (cut > 1 && /[\uD800-\uDBFF]$/.test(line.slice(0, cut))) cut -= 1;
+        lines.push(line.slice(0, cut));
+        line = line.slice(cut);
       }
     }
     if (line) lines.push(line);
@@ -97,12 +99,14 @@ function fit(ctx: CanvasRenderingContext2D, text: string, weight: number, family
   for (;;) {
     ctx.font = `${weight} ${size}px ${family}`;
     const lines = wrap(ctx, text, maxWidth);
-    if (lines.length <= maxLines || size <= floor) {
+    // A word wider than the box means the size is still too big: shrink before breaking the word.
+    const tooWide = text.split(/\s+/).some((w) => ctx.measureText(w).width > maxWidth);
+    if ((lines.length <= maxLines && !tooWide) || size <= floor) {
       const kept = lines.slice(0, maxLines);
       if (lines.length > maxLines) {
         let last = kept[maxLines - 1];
         while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
-        kept[maxLines - 1] = `${last.trimEnd()}…`;
+        kept[maxLines - 1] = `${last.replace(/[\uD800-\uDBFF]$/, "").trimEnd()}…`;
       }
       return { lines: kept, size, lineHeight: Math.round(size * 1.14) };
     }

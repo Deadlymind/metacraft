@@ -57,6 +57,8 @@ export function saveProject(name: string, data: Project, now: number): SavedProj
   const clean = name.trim().slice(0, 80) || "Untitled";
   const existing = loadProjects();
   const match = existing.find((p) => p.name.toLowerCase() === clean.toLowerCase());
+  // A full list used to drop its oldest project without a word while reporting "Saved".
+  if (!match && existing.length >= MAX_PROJECTS) return null;
   const entry: SavedProject = {
     id: match?.id ?? `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     name: clean,

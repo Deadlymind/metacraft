@@ -74,6 +74,8 @@ function WorkspaceInner() {
     if (params.get("blank") === "1") return emptyProject();
     return loadDraft() ?? presets.find((p) => p.id === "landing")!.build();
   });
+  // A preset or blank link replaces the saved draft as soon as the page opens: keep the draft so it can be put back.
+  const [overwritten] = useState<Project | null>(() => (presets.some((p) => p.id === params.get("preset")) || params.get("blank") === "1" ? loadDraft() : null));
   const [formTab, setFormTab] = useState<FormTab>("page");
   const [rightTab, setRightTab] = useState("previews");
   const [tone, setTone] = useState<Tone>("light");
@@ -83,7 +85,11 @@ function WorkspaceInner() {
   const [importOpen, setImportOpen] = useState(() => params.get("import") === "1");
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [saved, setSaved] = useState<SavedProject[]>(() => loadProjects());
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  // Today's date here, not in UTC: in the evening west of Greenwich the UTC date is already tomorrow.
+  const [today] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const imageUrl = useRef<string | null>(null);
 
   const { meta, schema } = project;
@@ -106,6 +112,11 @@ function WorkspaceInner() {
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
+  useEffect(() => {
+    if (!overwritten) return;
+    toast("This replaced the draft you were working on.", { duration: 15000, action: { label: "Restore draft", onClick: () => setProject(overwritten) } });
+  }, [overwritten]);
+
   const setMeta = useCallback(<K extends MetaKey>(key: K, value: MetaState[K]) => {
     setProject((p) => ({ ...p, meta: { ...p.meta, [key]: value } }));
   }, []);
@@ -119,6 +130,8 @@ function WorkspaceInner() {
   /** Swaps the whole form and offers a way back, since that throws away what was there. */
   const replaceProject = (next: Project, message: string) => {
     const previous = project;
+    // Loading a picture from its address is agreed to per project, not once for everything opened later.
+    setShowRemote(false);
     setProject(structuredCloneSafe(next));
     toast.success(message, { action: { label: "Undo", onClick: () => setProject(previous) } });
   };
@@ -409,7 +422,7 @@ function WorkspaceInner() {
             setSaved(next);
             toast.success(`Saved "${name}" in this browser.`);
           } else {
-            toast.error("The browser refused to save. Local storage may be full or switched off.");
+            toast.error("Could not save. The list holds 50 projects at most (delete one first), or the browser's storage is full or switched off.");
           }
         }}
         onLoad={(p) => {

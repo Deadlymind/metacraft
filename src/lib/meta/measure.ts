@@ -58,6 +58,8 @@ export function truncateToWidth(text: string, fontPx: number, maxPx: number): st
     else hi = mid - 1;
   }
   let cut = clean.slice(0, lo);
+  // Never end on half an emoji.
+  if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
   const lastSpace = cut.lastIndexOf(" ");
   if (lastSpace > lo * 0.6) cut = cut.slice(0, lastSpace);
   return `${cut.replace(/[\s,;:.\-–—]+$/, "")}${ellipsis}`;
@@ -78,7 +80,8 @@ export function titleReport(text: string): LengthReport {
   const px = textWidth(clean, TITLE_FONT_PX);
   if (chars === 0) return { chars, px, status: "empty", message: "Add a title. It is the headline of the search result." };
   if (px > limits.title.px) return { chars, px, status: "long", message: `About ${px - limits.title.px}px too wide: the end will probably be cut off in search results.` };
-  if (chars < limits.title.minChars) return { chars, px, status: "short", message: "Quite short. There is room to say what the page is about." };
+  // Short only when it is also narrow: Chinese, Japanese and Korean titles fill the line with few characters.
+  if (chars < limits.title.minChars && px < limits.title.px / 2) return { chars, px, status: "short", message: "Quite short. There is room to say what the page is about." };
   return { chars, px, status: "good", message: "Fits on one line in search results." };
 }
 
@@ -89,7 +92,7 @@ export function descriptionReport(text: string): LengthReport {
   const l = limits.description;
   if (chars === 0) return { chars, px, status: "empty", message: "Add a description. Without one, search engines pick their own snippet." };
   if (px > l.px) return { chars, px, status: "long", message: "Longer than desktop results usually show. Put the important part first." };
-  if (chars < l.minChars) return { chars, px, status: "short", message: "Quite short. Search engines may replace it with text from the page." };
+  if (chars < l.minChars && px < l.px / 2) return { chars, px, status: "short", message: "Quite short. Search engines may replace it with text from the page." };
   if (px > l.mobilePx) return { chars, px, status: "good", message: "Fits desktop results. Mobile results will cut it a little earlier." };
   return { chars, px, status: "good", message: "Fits desktop and mobile results." };
 }

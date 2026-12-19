@@ -185,7 +185,16 @@ export function sitemapEntries({ files, meta }: Project): string[] {
   const origin = originOf(meta.canonical);
   const lines = splitLines(files.sitemapUrls);
   const urls = lines.length ? lines.map((l) => resolveUrl(l, origin)) : [meta.canonical.trim()];
-  return [...new Set(urls.filter((u) => originOf(u) !== ""))];
+  // Written the way a browser sends them (spaces and accents percent-encoded), so two spellings of one
+  // address are listed once and the file stays valid.
+  const normalised = urls.map((u) => {
+    try {
+      return originOf(u) === "" ? "" : new URL(u).href;
+    } catch {
+      return "";
+    }
+  });
+  return [...new Set(normalised.filter(Boolean))];
 }
 
 export function renderSitemapXml(project: Project, today: string): string {
