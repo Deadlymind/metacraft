@@ -1,5 +1,7 @@
 # MetaCraft
 
+**Live site: [metacraft.deadlymind.com](https://metacraft.deadlymind.com)**
+
 A free meta tag, Open Graph and social preview generator that runs entirely in the browser. There is no backend, database, authentication or paid API: tags are generated, HTML is audited and social images are drawn on the user's device.
 
 ## Features
