@@ -1,3 +1,4 @@
+import { sitemapEntries } from "./generate";
 import { descriptionReport, titleReport } from "./measure";
 import { effective } from "./tags";
 import type { Project } from "./types";
@@ -19,6 +20,15 @@ export interface ImageFacts {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+/** ISO 8601 in form, and a day and time that exist (not 2026-13-45 or 30 February). */
+function isRealDate(v: string): boolean {
+  if (!DATE.test(v)) return false;
+  const [y, m, d] = v.slice(0, 10).split("-").map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d));
+  if (day.getUTCMonth() !== m - 1 || day.getUTCDate() !== d) return false;
+  const t = v.slice(11).match(/^(\d{2}):(\d{2})(?::(\d{2}))?/);
+  return !t || (Number(t[1]) < 24 && Number(t[2]) < 60 && Number(t[3] ?? 0) < 60);
+}
 const COLOR = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl|oklch|oklab|lab|lch|color)a?\(.+\)|[a-z]+)$/i;
 
 /** Missing, malformed and conflicting tags in the current form. */
@@ -62,7 +72,7 @@ export function validate(project: Project, image?: ImageFacts | null): Issue[] {
   // Robots conflicts
   if (!meta.robotsIndex) {
     add("warn", "search", "The page is set to noindex, so it will be removed from search results.");
-    if (files.sitemapUrls.trim() === "" && canonicalUrl) add("warn", "files", "The sitemap lists this page, but it is set to noindex. Remove one or the other.");
+    if (canonicalUrl && sitemapEntries(project).includes(canonicalUrl.href.replace(/#.*$/, ""))) add("warn", "files", "The sitemap lists this page, but it is set to noindex. Remove one or the other.");
   }
   if (meta.nosnippet && meta.maxSnippet.trim() !== "") add("warn", "search", "nosnippet and max-snippet are both set. nosnippet wins, so max-snippet has no effect.");
   if (meta.nosnippet && meta.maxVideoPreview.trim() !== "") add("tip", "search", "nosnippet also removes video previews, so max-video-preview has no effect.");
@@ -113,10 +123,14 @@ export function validate(project: Project, image?: ImageFacts | null): Issue[] {
   if (meta.ogType === "article") {
     if (!meta.articlePublished.trim()) add("tip", "social", "Articles should carry a published date (article:published_time).");
     for (const [label, value] of [["published", meta.articlePublished], ["modified", meta.articleModified]] as const) {
-      if (value.trim() && !DATE.test(value.trim())) add("error", "social", `The ${label} date must be ISO 8601, for example 2026-03-14 or 2026-03-14T09:30:00Z.`);
+      if (value.trim() && !isRealDate(value.trim())) add("error", "social", `The ${label} date must be ISO 8601, for example 2026-03-14 or 2026-03-14T09:30:00Z.`);
     }
-    if (meta.articlePublished.trim() && meta.articleModified.trim() && DATE.test(meta.articlePublished.trim()) && DATE.test(meta.articleModified.trim())) {
-      if (Date.parse(meta.articleModified) < Date.parse(meta.articlePublished)) add("warn", "social", "The modified date is earlier than the published date.");
+    const pub = meta.articlePublished.trim();
+    const mod = meta.articleModified.trim();
+    if (pub && mod && isRealDate(pub) && isRealDate(mod)) {
+      // A date without a time is compared as a calendar date: Date.parse reads it as UTC, but a time without a zone as local.
+      const earlier = pub.length === 10 || mod.length === 10 ? mod.slice(0, 10) < pub.slice(0, 10) : Date.parse(mod) < Date.parse(pub);
+      if (earlier) add("warn", "social", "The modified date is earlier than the published date.");
     }
   }
   if (meta.ogType === "product") {

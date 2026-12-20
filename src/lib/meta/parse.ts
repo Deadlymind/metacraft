@@ -300,7 +300,8 @@ export function importHtml(html: string): ImportResult {
   m.description = first(found, "description");
   m.canonical = href(found, "canonical") || first(found, "og:url");
   m.siteName = first(found, "og:site_name", "application-name");
-  m.lang = found.lang?.trim() || (found.hasHtmlElement ? "" : m.lang);
+  // A bare <head> has no lang: follow its og:locale rather than keep the blank form's "en".
+  m.lang = found.lang?.trim() || (found.hasHtmlElement ? "" : first(found, "og:locale").replace(/_/g, "-") || m.lang);
   m.locale = first(found, "og:locale") || "";
   m.author = first(found, "author");
   m.themeColor = first(found, "theme-color");

@@ -61,7 +61,8 @@ export function truncateToWidth(text: string, fontPx: number, maxPx: number): st
   // Never end on half an emoji.
   if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
   const lastSpace = cut.lastIndexOf(" ");
-  if (lastSpace > lo * 0.6) cut = cut.slice(0, lastSpace);
+  // Back up to the previous space only when the cut falls inside a word, not when it ends exactly on one.
+  if (clean[cut.length] !== " " && lastSpace > lo * 0.6) cut = cut.slice(0, lastSpace);
   return `${cut.replace(/[\s,;:.\-–—]+$/, "")}${ellipsis}`;
 }
 

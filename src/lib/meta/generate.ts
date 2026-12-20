@@ -154,8 +154,10 @@ export function renderNextMetadata(project: Project): string {
 
 /** One robots.txt path: a single line that starts with `/` (or a wildcard). */
 function cleanPath(value: string): string {
-  const v = value.replace(/\s+/g, "");
-  if (!v) return "";
+  // A full URL is cut down to its path. "#" starts a comment in robots.txt ("Disallow: /#/admin" reads as
+  // "Disallow: /" and blocks the whole site), so a line that has one is left out.
+  const v = value.replace(/\s+/g, "").replace(/^https?:\/\/[^/?#]*/i, "");
+  if (!v || v.includes("#")) return "";
   return v.startsWith("/") || v.startsWith("*") ? v : `/${v}`;
 }
 
@@ -183,13 +185,24 @@ export function renderRobotsTxt({ files, meta }: Project): string {
 /** The absolute URLs that go into the sitemap. Lines that cannot be resolved are skipped. */
 export function sitemapEntries({ files, meta }: Project): string[] {
   const origin = originOf(meta.canonical);
+  const host = origin.replace(/^https?:\/\//i, "");
+  const bare = (h: string) => h.replace(/^www\./i, "").toLowerCase();
+  // "www.example.com/about" is the site's own address without its scheme, not a path.
+  const ownHost = (l: string) => {
+    const first = l.split(/[/?#]/)[0];
+    return host && first.includes(".") && bare(first) === bare(host) ? `${origin}${l.slice(first.length)}` : l;
+  };
   const lines = splitLines(files.sitemapUrls);
-  const urls = lines.length ? lines.map((l) => resolveUrl(l, origin)) : [meta.canonical.trim()];
+  const urls = lines.length ? lines.map((l) => resolveUrl(ownHost(l), origin)) : [meta.canonical.trim()];
   // Written the way a browser sends them (spaces and accents percent-encoded), so two spellings of one
   // address are listed once and the file stays valid.
   const normalised = urls.map((u) => {
     try {
-      return originOf(u) === "" ? "" : new URL(u).href;
+      if (originOf(u) === "") return "";
+      // A sitemap lists pages: a #fragment is not a page of its own.
+      const url = new URL(u);
+      url.hash = "";
+      return url.href;
     } catch {
       return "";
     }

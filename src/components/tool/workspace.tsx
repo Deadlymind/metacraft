@@ -82,6 +82,8 @@ function WorkspaceInner() {
   const [image, setImage] = useState<LocalImage | null>(null);
   const [showRemote, setShowRemote] = useState(false);
   const [makerOpen, setMakerOpen] = useState(false);
+  // Bumped when the whole project is replaced, so the image maker starts from the new project's text.
+  const [makerRun, setMakerRun] = useState(0);
   const [importOpen, setImportOpen] = useState(() => params.get("import") === "1");
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [saved, setSaved] = useState<SavedProject[]>(() => loadProjects());
@@ -132,6 +134,7 @@ function WorkspaceInner() {
     const previous = project;
     // Loading a picture from its address is agreed to per project, not once for everything opened later.
     setShowRemote(false);
+    setMakerRun((n) => n + 1);
     setProject(structuredCloneSafe(next));
     toast.success(message, { action: { label: "Undo", onClick: () => setProject(previous) } });
   };
@@ -389,6 +392,7 @@ function WorkspaceInner() {
       </div>
 
       <OgMaker
+        key={makerRun}
         open={makerOpen}
         onOpenChange={setMakerOpen}
         defaults={{
