@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { commentText, escapeAttr, escapeText, escapeXml, jsonForScript, oneLine, RawCode, toJs } from "./escape";
 import { buildJsonLd } from "./jsonld";
 import { buildTags, effective, type Tag } from "./tags";
@@ -7,7 +8,7 @@ import { originOf, resolveUrl, splitLines, splitList } from "./url";
 function renderTag(tag: Tag): string {
   switch (tag.kind) {
     case "comment":
-      return `\n<!-- ${commentText(tag.text)} -->`;
+      return `\n<!-- ${commentText(t(tag.text))} -->`;
     case "title":
       return `<title>${escapeText(oneLine(tag.text))}</title>`;
     case "meta":
@@ -18,11 +19,15 @@ function renderTag(tag: Tag): string {
   }
 }
 
+function direction(lang: string): string {
+  return /^(ar|ur|fa|he|ps|sd|yi|dv)(-|$)/i.test(lang) ? ' dir="rtl"' : "";
+}
+
 /** The complete set of tags, ready to paste inside `<head>`. */
 export function renderHead(project: Project): string {
   const lang = project.meta.lang.trim();
   const lines = buildTags(project).map(renderTag);
-  const intro = lang ? `<!-- Set the language on the root element: <html lang="${escapeAttr(commentText(lang))}"> -->\n` : "";
+  const intro = lang ? `<!-- ${commentText(t("Set the language on the root element:"))} <html lang="${escapeAttr(commentText(lang))}"${direction(lang)}> -->\n` : "";
   return `${intro}${lines.join("\n").replace(/^\n/, "")}\n`;
 }
 
@@ -139,11 +144,11 @@ export function renderNextMetadata(project: Project): string {
   const lang = text(meta.lang);
   const lines: string[] = [];
   lines.push(`import type { Metadata${themeColor ? ", Viewport" : ""} } from "next";`, "");
-  lines.push("// app/layout.tsx or any page.tsx (App Router).");
-  if (lang) lines.push(`// Set the language in the root layout: <html lang=${JSON.stringify(lang)}>`);
+  lines.push("// " + oneLine(t("app/layout.tsx or any page.tsx (App Router).")));
+  if (lang) lines.push(`// ${oneLine(t("Set the language in the root layout:"))} <html lang=${JSON.stringify(lang)}${direction(lang)}>`);
   if (meta.ogType === "product") {
-    lines.push("// Next.js has no built-in Open Graph product type, so those tags go through `other`,");
-    lines.push("// which writes them as <meta name=\"…\">. Add them by hand if a consumer needs property=\"…\".");
+    lines.push("// " + oneLine(t("Next.js has no built-in Open Graph product type, so those tags go through `other`,")));
+    lines.push("// " + oneLine(t("which writes them as <meta name=\"…\">. Add them by hand if a consumer needs property=\"…\".")));
   }
   lines.push(`export const metadata: Metadata = ${toJs(metadata)};`);
   if (themeColor) {

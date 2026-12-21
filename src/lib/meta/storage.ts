@@ -1,3 +1,4 @@
+import { exampleProject, presets } from "./presets";
 import { coerceProject, type Project } from "./types";
 
 const DRAFT_KEY = "metacraft:draft:v1";
@@ -31,7 +32,20 @@ function write(key: string, value: unknown): boolean {
 
 export function loadDraft(): Project | null {
   const raw = read(DRAFT_KEY);
-  return raw ? coerceProject(raw) : null;
+  if (!raw) return null;
+  const project = coerceProject(raw);
+  // Older installations auto-saved the initial English preset. Only recognize a
+  // legacy draft if every field matches, never infer individual strings from a partial match.
+  if (!project.exampleFields) {
+    const fields = (p: Project) => JSON.stringify(p, (key, value) => key.startsWith("example") ? undefined : value);
+    const preset = presets.find((candidate) => {
+      const sample = candidate.build();
+      return project.meta.title === sample.meta.title &&
+        fields(project) === fields(coerceProject(sample));
+    });
+    if (preset) return exampleProject(preset.build());
+  }
+  return project;
 }
 
 export function saveDraft(project: Project): void {

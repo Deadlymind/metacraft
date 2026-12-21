@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { locale, t } from "@/i18n";
 import type { SavedProject } from "@/lib/meta/storage";
 
 function when(timestamp: number): string {
   if (!timestamp) return "";
   try {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
+    return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
   } catch {
     return "";
   }
@@ -78,7 +79,7 @@ export function ProjectsDialog({
               {projects.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{p.name}</div>
+                    <div translate="no" dir="auto" className="truncate text-sm font-medium">{p.name}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {when(p.savedAt)}
                       {p.data.meta.canonical ? ` · ${p.data.meta.canonical}` : ""}
@@ -87,7 +88,7 @@ export function ProjectsDialog({
                   <Button type="button" variant="outline" size="sm" onClick={() => onLoad(p)}>
                     <FolderOpen /> Open
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Delete ${p.name}`} onClick={() => onDelete(p)}>
+                  <Button type="button" variant="ghost" size="icon-sm" translate="no" aria-label={t("Delete {name}", { name: p.name })} onClick={() => onDelete(p)}>
                     <Trash2 />
                   </Button>
                 </li>

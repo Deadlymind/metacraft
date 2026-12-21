@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { t } from "@/i18n";
 import { Eye, ImageUp, Trash2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/meta/download";
@@ -23,8 +24,8 @@ export interface LocalImage {
 function CropFrame({ image, ratio, label, note }: { image: LocalImage; ratio: number; label: string; note: string }) {
   const report = cropReport(image.width, image.height, ratio);
   const verdict = report.exact
-    ? "Nothing is cropped."
-    : `${report.lostPercent}% is cropped from the ${report.axis}.`;
+    ? t("Nothing is cropped.")
+    : t(report.axis === "sides" ? "{percent}% is cropped from the sides." : "{percent}% is cropped from the top and bottom.", { percent: report.lostPercent });
   return (
     <figure className="space-y-2">
       <div className="relative overflow-hidden rounded-md bg-muted ring-1 ring-foreground/10">
@@ -41,7 +42,7 @@ function CropFrame({ image, ratio, label, note }: { image: LocalImage; ratio: nu
       </div>
       <figcaption className="space-y-0.5 text-xs">
         <div className="font-medium">{label}</div>
-        <div className={cn(report.exact || report.lostPercent <= 3 ? "text-ok" : report.lostPercent > 25 ? "text-destructive" : "text-warn")}>{verdict}</div>
+        <div translate="no" className={cn(report.exact || report.lostPercent <= 3 ? "text-ok" : report.lostPercent > 25 ? "text-destructive" : "text-warn")}>{verdict}</div>
         <div className="text-muted-foreground">{note}</div>
       </figcaption>
     </figure>
@@ -112,7 +113,7 @@ export function ImageTab({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 text-sm">
               <div className="truncate font-medium" translate="no">{image.name}</div>
-              <div className="tabular text-xs text-muted-foreground">
+              <div dir="ltr" className="tabular text-xs text-muted-foreground">
                 {image.width} × {image.height} · {(image.width / image.height).toFixed(2)}:1 · {formatBytes(image.bytes)}
               </div>
             </div>
@@ -142,7 +143,7 @@ export function ImageTab({
                 set("ogImageHeight", String(image.height));
               }}
             >
-              Use {image.width} × {image.height} in the tags
+              <span translate="no">{t("Use {size} in the tags", { size: `${image.width} × ${image.height}` })}</span>
             </Button>
           ) : null}
         </div>

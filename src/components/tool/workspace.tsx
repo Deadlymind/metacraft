@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { presets } from "@/lib/meta/presets";
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { exampleProject, localizedProject, presets } from "@/lib/meta/presets";
 import { deleteProject, loadDraft, loadProjects, saveDraft, saveProject, type SavedProject } from "@/lib/meta/storage";
 import { effective } from "@/lib/meta/tags";
 import { emptyProject, structuredCloneSafe, type FilesState, type MetaKey, type MetaState, type Project, type SchemaState } from "@/lib/meta/types";
@@ -68,11 +70,12 @@ export function Workspace() {
 
 function WorkspaceInner() {
   const params = useSearchParams();
-  const [project, setProject] = useState<Project>(() => {
+  const lang = useLocale();
+  const [draft, setProject] = useState<Project>(() => {
     const wanted = presets.find((p) => p.id === params.get("preset"));
-    if (wanted) return wanted.build();
-    if (params.get("blank") === "1") return emptyProject();
-    return loadDraft() ?? presets.find((p) => p.id === "landing")!.build();
+    if (wanted) return exampleProject(wanted.build());
+    if (params.get("blank") === "1") return exampleProject(emptyProject());
+    return loadDraft() ?? exampleProject(presets.find((p) => p.id === "landing")!.build());
   });
   // A preset or blank link replaces the saved draft as soon as the page opens: keep the draft so it can be put back.
   const [overwritten] = useState<Project | null>(() => (presets.some((p) => p.id === params.get("preset")) || params.get("blank") === "1" ? loadDraft() : null));
@@ -94,12 +97,13 @@ function WorkspaceInner() {
   });
   const imageUrl = useRef<string | null>(null);
 
+  const project = useMemo(() => localizedProject(draft, lang), [draft, lang]);
   const { meta, schema } = project;
 
   useEffect(() => {
-    const timer = window.setTimeout(() => saveDraft(project), 300);
+    const timer = window.setTimeout(() => saveDraft(draft), 300);
     return () => window.clearTimeout(timer);
-  }, [project]);
+  }, [draft]);
 
   useEffect(
     () => () => {
@@ -111,7 +115,9 @@ function WorkspaceInner() {
   // A preset or import link is a one-time instruction: drop it from the address so a reload
   // restores the saved draft instead of replacing it with the preset again.
   useEffect(() => {
-    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    const url = new URL(window.location.href);
+    for (const key of ["preset", "blank", "import"]) url.searchParams.delete(key);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   }, []);
 
   useEffect(() => {
@@ -120,7 +126,7 @@ function WorkspaceInner() {
   }, [overwritten]);
 
   const setMeta = useCallback(<K extends MetaKey>(key: K, value: MetaState[K]) => {
-    setProject((p) => ({ ...p, meta: { ...p.meta, [key]: value } }));
+    setProject((p) => ({ ...p, exampleFields: p.exampleFields?.filter((field) => field !== key), meta: { ...p.meta, [key]: value } }));
   }, []);
   const setFile = useCallback(<K extends keyof FilesState>(key: K, value: FilesState[K]) => {
     setProject((p) => ({ ...p, files: { ...p.files, [key]: value } }));
@@ -131,7 +137,7 @@ function WorkspaceInner() {
 
   /** Swaps the whole form and offers a way back, since that throws away what was there. */
   const replaceProject = (next: Project, message: string) => {
-    const previous = project;
+    const previous = draft;
     // Loading a picture from its address is agreed to per project, not once for everything opened later.
     setShowRemote(false);
     setMakerRun((n) => n + 1);
@@ -205,7 +211,7 @@ function WorkspaceInner() {
     return { byTab, errors, warnings };
   }, [issues]);
 
-  const suggestedName = meta.siteName.trim() || (isAbsoluteUrl(meta.canonical) ? displayHost(meta.canonical) : "") || "Untitled project";
+  const suggestedName = meta.siteName.trim() || (isAbsoluteUrl(meta.canonical) ? displayHost(meta.canonical) : "") || t("Untitled project");
 
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6">
@@ -224,14 +230,14 @@ function WorkspaceInner() {
             <DropdownMenuContent align="end" className="w-72">
               <DropdownMenuLabel>Start from an example</DropdownMenuLabel>
               {presets.map((p) => (
-                <DropdownMenuItem key={p.id} onSelect={() => replaceProject(p.build(), `Loaded the ${p.name.toLowerCase()} preset.`)} className="flex-col items-start gap-0">
-                  <span className="font-medium" translate="no">{p.name}</span>
+                <DropdownMenuItem key={p.id} onSelect={() => replaceProject(exampleProject(p.build()), `Loaded the ${p.name.toLowerCase()} preset.`)} className="flex-col items-start gap-0">
+                  <span className="font-medium" translate="no">{t(p.name)}</span>
                   <span className="text-xs text-muted-foreground">{p.blurb}</span>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" onClick={() => replaceProject(emptyProject(), "Started a blank form.")}>
+          <Button variant="outline" onClick={() => replaceProject(exampleProject(emptyProject()), "Started a blank form.")}>
             <FilePlus2 /> New
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -302,8 +308,8 @@ function WorkspaceInner() {
         <section aria-label="Previews and output" className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto">
           <Tabs value={rightTab} onValueChange={setRightTab} className="gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <TabsList aria-label="Result views">
-                <TabsTrigger value="previews" className="px-3">
+              <TabsList aria-label="Result views" className="max-w-full overflow-x-auto">
+                <TabsTrigger value="previews" className="shrink-0 px-3">
                   Previews
                 </TabsTrigger>
                 <TabsTrigger value="output" className="px-3">
@@ -369,7 +375,7 @@ function WorkspaceInner() {
                         <m.icon className={cn("mt-0.5 size-4 shrink-0", m.color)} aria-hidden="true" />
                         <p className="min-w-0 flex-1 text-sm">
                           <span className="sr-only">{m.word}: </span>
-                          {issue.message}
+                          <span translate="no">{issue.message}</span>
                         </p>
                         <Button
                           type="button"
@@ -410,7 +416,7 @@ function WorkspaceInner() {
         onOpenChange={setImportOpen}
         onApply={(next, score) => {
           clearImage();
-          replaceProject(next, `Imported the tags (audit score ${score}).`);
+          replaceProject(next, t("Imported the tags (audit score {score}).", { score }));
           setFormTab("page");
           setRightTab("checks");
         }}
@@ -421,22 +427,22 @@ function WorkspaceInner() {
         projects={saved}
         suggestedName={suggestedName}
         onSave={(name) => {
-          const next = saveProject(name, project, Date.now());
+          const next = saveProject(name, draft, Date.now());
           if (next) {
             setSaved(next);
-            toast.success(`Saved "${name}" in this browser.`);
+            toast.success(t('Saved "{name}" in this browser.', { name }));
           } else {
             toast.error("Could not save. The list holds 50 projects at most (delete one first), or the browser's storage is full or switched off.");
           }
         }}
         onLoad={(p) => {
           clearImage();
-          replaceProject(p.data, `Opened "${p.name}".`);
+          replaceProject(p.data, t('Opened "{name}".', { name: p.name }));
           setProjectsOpen(false);
         }}
         onDelete={(p) => {
           setSaved(deleteProject(p.id));
-          toast.success(`Deleted "${p.name}".`);
+          toast.success(t('Deleted "{name}".', { name: p.name }));
         }}
       />
     </div>

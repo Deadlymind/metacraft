@@ -1,4 +1,5 @@
-import { descriptionReport, titleReport } from "./measure";
+import { plural, t } from "@/i18n";
+import { characterCount, descriptionReport, titleReport } from "./measure";
 import { emptyProject, type OgType, type Project } from "./types";
 import { isAbsoluteUrl } from "./url";
 
@@ -214,6 +215,7 @@ function applyJsonLd(project: Project, nodes: unknown[]): string[] {
         const offer = obj(n.offers);
         const rating = obj(n.aggregateRating);
         s.product = {
+          exampleName: false,
           on: true,
           name: str(n.name),
           description: str(n.description),
@@ -293,6 +295,7 @@ function findDuplicates(found: Found): Duplicate[] {
 export function importHtml(html: string): ImportResult {
   const found = collect(html);
   const project = emptyProject();
+  project.exampleFields = [];
   const m = project.meta;
   const notes: string[] = [];
 
@@ -312,7 +315,7 @@ export function importHtml(html: string): ImportResult {
   const ogType = first(found, "og:type").toLowerCase();
   const knownTypes: OgType[] = ["website", "article", "product", "profile"];
   if (knownTypes.includes(ogType as OgType)) m.ogType = ogType as OgType;
-  else if (ogType) notes.push(`og:type "${ogType}" is not one of the four types the form covers, so it was read as website.`);
+  else if (ogType) notes.push(t('og:type "{type}" is not one of the four types the form covers, so it was read as website.', { type: ogType }));
 
   const ogTitle = first(found, "og:title", "twitter:title");
   const ogDescription = first(found, "og:description", "twitter:description");
@@ -322,7 +325,7 @@ export function importHtml(html: string): ImportResult {
   m.ogImageAlt = first(found, "og:image:alt", "twitter:image:alt");
   m.ogImageWidth = first(found, "og:image:width");
   m.ogImageHeight = first(found, "og:image:height");
-  if ((found.meta.get("og:image")?.length ?? 0) > 1) notes.push("The page lists more than one og:image. The form keeps the first.");
+  if ((found.meta.get("og:image")?.length ?? 0) > 1) notes.push(t("The page lists more than one og:image. The form keeps the first."));
 
   m.articlePublished = first(found, "article:published_time");
   m.articleModified = first(found, "article:modified_time");
@@ -339,7 +342,7 @@ export function importHtml(html: string): ImportResult {
 
   const card = first(found, "twitter:card").toLowerCase();
   if (card === "summary" || card === "summary_large_image") m.twitterCard = card;
-  else if (card) notes.push(`twitter:card "${card}" is not covered by the form, so it was read as summary_large_image.`);
+  else if (card) notes.push(t('twitter:card "{card}" is not covered by the form, so it was read as summary_large_image.', { card }));
   m.twitterSite = first(found, "twitter:site");
   m.twitterCreator = first(found, "twitter:creator");
 
@@ -358,53 +361,53 @@ export function importHtml(html: string): ImportResult {
   // ---- Audit ---------------------------------------------------------------------------
   const checks: AuditCheck[] = [];
   const check = (id: string, label: string, weight: number, status: CheckStatus, detail: string) =>
-    checks.push({ id, label, weight, status, detail });
+    checks.push({ id, label: t(label), weight, status, detail });
   const present = (id: string, label: string, weight: number, value: string, missing: string) =>
-    check(id, label, weight, value ? "pass" : "fail", value || missing);
+    check(id, label, weight, value ? "pass" : "fail", value || t(missing));
 
   present("title", "Title", 10, m.title, "No <title> element.");
   if (m.title) {
     const r = titleReport(m.title);
-    check("title-length", "Title length", 4, r.status === "good" ? "pass" : "warn", `${r.chars} characters, about ${r.px}px. ${r.message}`);
+    check("title-length", "Title length", 4, r.status === "good" ? "pass" : "warn", t("{length}, about {width}px. {message}", { length: characterCount(r.chars), width: r.px, message: r.message }));
   }
   present("description", "Meta description", 10, m.description, 'No <meta name="description">.');
   if (m.description) {
     const r = descriptionReport(m.description);
-    check("description-length", "Description length", 4, r.status === "good" ? "pass" : "warn", `${r.chars} characters. ${r.message}`);
+    check("description-length", "Description length", 4, r.status === "good" ? "pass" : "warn", t("{length}. {message}", { length: characterCount(r.chars), message: r.message }));
   }
 
   const canonical = href(found, "canonical");
-  if (!canonical) check("canonical", "Canonical URL", 8, "fail", 'No <link rel="canonical">.');
-  else if (!isAbsoluteUrl(canonical)) check("canonical", "Canonical URL", 8, "warn", `"${canonical}" is not an absolute URL.`);
+  if (!canonical) check("canonical", "Canonical URL", 8, "fail", t('No <link rel="canonical">.'));
+  else if (!isAbsoluteUrl(canonical)) check("canonical", "Canonical URL", 8, "warn", t('"{url}" is not an absolute URL.', { url: canonical }));
   else check("canonical", "Canonical URL", 8, "pass", canonical);
 
   present("viewport", "Viewport", 6, first(found, "viewport"), "No viewport meta tag, so the page will not scale on phones.");
-  check("charset", "Character encoding", 3, found.charsetCount > 0 ? "pass" : "fail", found.charsetCount > 0 ? "Declared." : "No <meta charset>.");
+  check("charset", "Character encoding", 3, found.charsetCount > 0 ? "pass" : "fail", found.charsetCount > 0 ? t("Declared.") : t("No <meta charset>."));
   if (found.lang?.trim()) check("lang", "Page language", 3, "pass", `lang="${found.lang.trim()}"`);
-  else if (found.hasHtmlElement) check("lang", "Page language", 3, "fail", "The <html> element has no lang attribute.");
-  else check("lang", "Page language", 3, "warn", "Not checked: the pasted HTML has no <html> element.");
+  else if (found.hasHtmlElement) check("lang", "Page language", 3, "fail", t("The <html> element has no lang attribute."));
+  else check("lang", "Page language", 3, "warn", t("Not checked: the pasted HTML has no <html> element."));
 
-  if (!m.robotsIndex) check("indexable", "Indexable", 4, "warn", `robots is "${robots}", so the page is kept out of search results.`);
-  else check("indexable", "Indexable", 4, "pass", robots ? `robots: ${robots}` : "No robots meta tag, which means index, follow.");
+  if (!m.robotsIndex) check("indexable", "Indexable", 4, "warn", t('robots is "{robots}", so the page is kept out of search results.', { robots }));
+  else check("indexable", "Indexable", 4, "pass", robots ? `robots: ${robots}` : t("No robots meta tag, which means index, follow."));
 
   present("og:title", "og:title", 6, first(found, "og:title"), "Missing. Link cards fall back to guessing a title.");
   present("og:description", "og:description", 5, first(found, "og:description"), "Missing.");
   const ogImage = first(found, "og:image", "og:image:secure_url", "og:image:url");
-  if (!ogImage) check("og:image", "og:image", 8, "fail", "Missing. Shared links will have no picture.");
-  else if (!isAbsoluteUrl(ogImage)) check("og:image", "og:image", 8, "warn", `"${ogImage}" is not an absolute URL, so most apps cannot fetch it.`);
+  if (!ogImage) check("og:image", "og:image", 8, "fail", t("Missing. Shared links will have no picture."));
+  else if (!isAbsoluteUrl(ogImage)) check("og:image", "og:image", 8, "warn", t('"{url}" is not an absolute URL, so most apps cannot fetch it.', { url: ogImage }));
   else check("og:image", "og:image", 8, "pass", ogImage);
   present("og:url", "og:url", 4, first(found, "og:url"), "Missing.");
   present("og:type", "og:type", 3, first(found, "og:type"), "Missing. Consumers assume website.");
-  check("og:site_name", "og:site_name", 2, first(found, "og:site_name") ? "pass" : "warn", first(found, "og:site_name") || "Missing. Optional, but cards show it when set.");
-  if (ogImage) check("og:image:alt", "Social image alt text", 2, m.ogImageAlt ? "pass" : "warn", m.ogImageAlt || "No og:image:alt.");
+  check("og:site_name", "og:site_name", 2, first(found, "og:site_name") ? "pass" : "warn", first(found, "og:site_name") || t("Missing. Optional, but cards show it when set."));
+  if (ogImage) check("og:image:alt", "Social image alt text", 2, m.ogImageAlt ? "pass" : "warn", m.ogImageAlt || t("No og:image:alt."));
   present("twitter:card", "twitter:card", 5, first(found, "twitter:card"), "Missing. Without it, X shows a plain link or a small card.");
 
   const hasIcon = (found.links.get("icon")?.length ?? 0) > 0;
-  check("favicon", "Favicon", 3, hasIcon ? "pass" : "warn", hasIcon ? m.iconIco || m.iconSvg : 'No <link rel="icon">. Browsers fall back to /favicon.ico.');
+  check("favicon", "Favicon", 3, hasIcon ? "pass" : "warn", hasIcon ? m.iconIco || m.iconSvg : t('No <link rel="icon">. Browsers fall back to /favicon.ico.'));
 
-  if (found.jsonLdErrors > 0) check("jsonld", "Structured data", 3, "fail", `${found.jsonLdErrors} JSON-LD block${found.jsonLdErrors === 1 ? " is" : "s are"} not valid JSON.`);
-  else if (found.jsonLdCount === 0) check("jsonld", "Structured data", 3, "warn", "No JSON-LD found. Optional, but it enables rich results.");
-  else check("jsonld", "Structured data", 3, "pass", jsonLdTypes.join(", ") || "Present.");
+  if (found.jsonLdErrors > 0) check("jsonld", "Structured data", 3, "fail", plural(found.jsonLdErrors, "{count} JSON-LD block is not valid JSON.", "{count} JSON-LD blocks are not valid JSON."));
+  else if (found.jsonLdCount === 0) check("jsonld", "Structured data", 3, "warn", t("No JSON-LD found. Optional, but it enables rich results."));
+  else check("jsonld", "Structured data", 3, "pass", jsonLdTypes.join(", ") || t("Present."));
 
   const duplicates = findDuplicates(found);
   check(
@@ -412,7 +415,7 @@ export function importHtml(html: string): ImportResult {
     "No duplicated tags",
     8,
     duplicates.length ? "fail" : "pass",
-    duplicates.length ? duplicates.map((d) => `${d.label} ×${d.count}`).join(", ") : "Every single-use tag appears once.",
+    duplicates.length ? duplicates.map((d) => `${d.label} ×${d.count}`).join(", ") : t("Every single-use tag appears once."),
   );
 
   const total = checks.reduce((sum, c) => sum + c.weight, 0);

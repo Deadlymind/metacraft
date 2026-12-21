@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { Download, ImagePlus, Trash2, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -52,6 +54,7 @@ export function OgMaker({
   /** Text fields start from the page's own values until the user edits them. */
   const [edited, setEdited] = useState<{ title?: true; subtitle?: true; label?: true }>({});
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  const lang = useLocale();
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -65,7 +68,7 @@ export function OgMaker({
 
   useEffect(() => {
     if (canvas) drawOgImage(canvas, JSON.parse(shownKey) as OgDesign, logo);
-  }, [canvas, shownKey, logo]);
+  }, [canvas, shownKey, logo, lang]);
 
   const patch = (value: Partial<OgDesign>) => setDesign((d) => ({ ...d, ...value }));
   const editText = (key: "title" | "subtitle" | "label", value: string) => {
@@ -113,14 +116,15 @@ export function OgMaker({
               width={OG_WIDTH}
               height={OG_HEIGHT}
               role="img"
-              aria-label={`Preview of the social image: ${shown.title || "untitled"}`}
+              translate="no"
+              aria-label={t("Preview of the social image: {title}", { title: shown.title || t("untitled") })}
               className="h-auto w-full max-w-[760px] rounded-lg shadow-lg ring-1 ring-foreground/10"
             />
           </div>
           <div className="scroll-thin space-y-5 border-t p-4 lg:max-h-[calc(92dvh-9.5rem)] lg:overflow-y-auto lg:border-t-0 lg:border-l">
             <div className="space-y-1.5">
               <Label id="m-layout-label">Layout</Label>
-              <div role="group" aria-labelledby="m-layout-label" className="grid grid-cols-4 gap-1.5">
+              <div role="group" aria-labelledby="m-layout-label" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2">
                 {layouts.map((l) => (
                   <button
                     key={l.id}

@@ -61,7 +61,7 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
 
       <SchemaCard id="s-website" title="WebSite" blurb="The site's name, and its search box if it has one." on={schema.website.on} onToggle={(on) => patch("website", { on })}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id="s-website-name" label="Name" value={schema.website.name} onChange={(v) => patch("website", { name: v })} placeholder={fallback(meta.siteName, "site name")} />
+          <TextField id="s-website-name" label="Name" value={schema.website.name} onChange={(v) => patch("website", { name: v })} rawPlaceholder={!!meta.siteName.trim()} placeholder={fallback(meta.siteName, "site name")} />
           <TextField id="s-website-url" label="URL" value={schema.website.url} onChange={(v) => patch("website", { url: v })} placeholder="Uses the canonical domain when empty" mono inputMode="url" />
         </div>
         <TextField
@@ -77,7 +77,7 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
 
       <SchemaCard id="s-org" title="Organization" blurb="Who is behind the site: name, logo and profiles." on={schema.organization.on} onToggle={(on) => patch("organization", { on })}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id="s-org-name" label="Name" value={schema.organization.name} onChange={(v) => patch("organization", { name: v })} placeholder={fallback(meta.siteName, "site name")} />
+          <TextField id="s-org-name" label="Name" value={schema.organization.name} onChange={(v) => patch("organization", { name: v })} rawPlaceholder={!!meta.siteName.trim()} placeholder={fallback(meta.siteName, "site name")} />
           <TextField id="s-org-url" label="URL" value={schema.organization.url} onChange={(v) => patch("organization", { url: v })} placeholder="Uses the canonical domain when empty" mono inputMode="url" />
         </div>
         <TextField id="s-org-logo" label="Logo URL" value={schema.organization.logo} onChange={(v) => patch("organization", { logo: v })} placeholder="https://www.example.com/logo.png" mono inputMode="url" />
@@ -100,27 +100,27 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
         <TextField id="s-article-headline" label="Headline" value={schema.article.headline} onChange={(v) => patch("article", { headline: v })} placeholder="Uses the social title when empty" maxLength={200} />
         <TextField id="s-article-image" label="Image URL" value={schema.article.image} onChange={(v) => patch("article", { image: v })} placeholder="Uses the social image when empty" mono inputMode="url" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id="s-article-published" label="Published" value={schema.article.datePublished} onChange={(v) => patch("article", { datePublished: v })} placeholder={meta.articlePublished || "2026-03-14T09:30:00Z"} mono maxLength={40} />
-          <TextField id="s-article-modified" label="Modified" value={schema.article.dateModified} onChange={(v) => patch("article", { dateModified: v })} placeholder={meta.articleModified || "Optional"} mono maxLength={40} />
-          <TextField id="s-article-author" label="Author name" value={schema.article.authorName} onChange={(v) => patch("article", { authorName: v })} placeholder={fallback(meta.author, "author")} />
+          <TextField id="s-article-published" label="Published" value={schema.article.datePublished} onChange={(v) => patch("article", { datePublished: v })} rawPlaceholder={!!meta.articlePublished} placeholder={meta.articlePublished || "2026-03-14T09:30:00Z"} mono maxLength={40} />
+          <TextField id="s-article-modified" label="Modified" value={schema.article.dateModified} onChange={(v) => patch("article", { dateModified: v })} rawPlaceholder={!!meta.articleModified} placeholder={meta.articleModified || "Optional"} mono maxLength={40} />
+          <TextField id="s-article-author" label="Author name" value={schema.article.authorName} onChange={(v) => patch("article", { authorName: v })} rawPlaceholder={!!meta.author.trim()} placeholder={fallback(meta.author, "author")} />
           <TextField id="s-article-author-url" label="Author URL" value={schema.article.authorUrl} onChange={(v) => patch("article", { authorUrl: v })} placeholder="Optional" mono inputMode="url" />
-          <TextField id="s-article-publisher" label="Publisher name" value={schema.article.publisherName} onChange={(v) => patch("article", { publisherName: v })} placeholder={fallback(meta.siteName, "site name")} />
+          <TextField id="s-article-publisher" label="Publisher name" value={schema.article.publisherName} onChange={(v) => patch("article", { publisherName: v })} rawPlaceholder={!!meta.siteName.trim()} placeholder={fallback(meta.siteName, "site name")} />
           <TextField id="s-article-publisher-logo" label="Publisher logo URL" value={schema.article.publisherLogo} onChange={(v) => patch("article", { publisherLogo: v })} placeholder="Optional" mono inputMode="url" />
         </div>
       </SchemaCard>
 
       <SchemaCard id="s-product" title="Product" blurb="Price, availability and rating for one product." on={schema.product.on} onToggle={(on) => patch("product", { on })}>
-        <TextField id="s-product-name" label="Name" value={schema.product.name} onChange={(v) => patch("product", { name: v })} placeholder="Uses the social title when empty" maxLength={200} />
+        <TextField id="s-product-name" label="Name" value={schema.product.name} onChange={(v) => patch("product", { name: v, exampleName: false })} placeholder="Uses the social title when empty" maxLength={200} />
         <AreaField id="s-product-description" label="Description" value={schema.product.description} onChange={(v) => patch("product", { description: v })} placeholder="Uses the social description when empty" rows={2} />
         <TextField id="s-product-image" label="Image URL" value={schema.product.image} onChange={(v) => patch("product", { image: v })} placeholder="Uses the social image when empty" mono inputMode="url" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id="s-product-brand" label="Brand" value={schema.product.brand} onChange={(v) => patch("product", { brand: v })} placeholder={meta.productBrand || "Optional"} />
+          <TextField id="s-product-brand" label="Brand" value={schema.product.brand} onChange={(v) => patch("product", { brand: v })} rawPlaceholder={!!meta.productBrand} placeholder={meta.productBrand || "Optional"} />
           <TextField id="s-product-sku" label="SKU" value={schema.product.sku} onChange={(v) => patch("product", { sku: v })} placeholder="Optional" mono maxLength={80} />
-          <TextField id="s-product-price" label="Price" value={schema.product.price} onChange={(v) => patch("product", { price: v })} placeholder={meta.productPrice || "49.00"} mono inputMode="decimal" maxLength={20} />
-          <TextField id="s-product-currency" label="Currency" value={schema.product.currency} onChange={(v) => patch("product", { currency: v })} placeholder={meta.productCurrency || "USD"} mono maxLength={3} />
+          <TextField id="s-product-price" label="Price" value={schema.product.price} onChange={(v) => patch("product", { price: v })} rawPlaceholder={!!meta.productPrice} placeholder={meta.productPrice || "49.00"} mono inputMode="decimal" maxLength={20} />
+          <TextField id="s-product-currency" label="Currency" value={schema.product.currency} onChange={(v) => patch("product", { currency: v })} rawPlaceholder={!!meta.productCurrency} placeholder={meta.productCurrency || "USD"} mono maxLength={3} />
           <Field id="s-product-availability" label="Availability">
             <Select value={schema.product.availability || "InStock"} onValueChange={(v) => patch("product", { availability: v })}>
-              <SelectTrigger id="s-product-availability" className="w-full">
+              <SelectTrigger translate="no" id="s-product-availability" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -130,7 +130,7 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
                   </SelectItem>
                 ))}
                 {schema.product.availability && !["InStock", "OutOfStock", "PreOrder", "BackOrder", "Discontinued", "LimitedAvailability", "SoldOut"].includes(schema.product.availability) ? (
-                  <SelectItem value={schema.product.availability}>{schema.product.availability}</SelectItem>
+                  <SelectItem translate="no" value={schema.product.availability}>{schema.product.availability}</SelectItem>
                 ) : null}
               </SelectContent>
             </Select>
@@ -163,14 +163,14 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
                 id={`s-faq-q-${index}`}
                 label="Question"
                 value={item.q}
-                onChange={(v) => update((s) => ({ ...s, faq: { ...s.faq, items: s.faq.items.map((it, i) => (i === index ? { ...it, q: v } : it)) } }))}
+                onChange={(v) => update((s) => ({ ...s, faq: { ...s.faq, items: s.faq.items.map((it, i) => (i === index ? { ...it, q: v, exampleQ: false } : it)) } }))}
                 maxLength={300}
               />
               <AreaField
                 id={`s-faq-a-${index}`}
                 label="Answer"
                 value={item.a}
-                onChange={(v) => update((s) => ({ ...s, faq: { ...s.faq, items: s.faq.items.map((it, i) => (i === index ? { ...it, a: v } : it)) } }))}
+                onChange={(v) => update((s) => ({ ...s, faq: { ...s.faq, items: s.faq.items.map((it, i) => (i === index ? { ...it, a: v, exampleA: false } : it)) } }))}
                 rows={2}
               />
             </li>
@@ -191,7 +191,7 @@ export function SchemaTab({ schema, meta, update }: { schema: SchemaState; meta:
                 label="Name"
                 className="w-2/5"
                 value={item.name}
-                onChange={(v) => update((s) => ({ ...s, breadcrumbs: { ...s.breadcrumbs, items: s.breadcrumbs.items.map((it, i) => (i === index ? { ...it, name: v } : it)) } }))}
+                onChange={(v) => update((s) => ({ ...s, breadcrumbs: { ...s.breadcrumbs, items: s.breadcrumbs.items.map((it, i) => (i === index ? { ...it, name: v, exampleName: false } : it)) } }))}
                 maxLength={200}
               />
               <TextField

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+
 import type { CSSProperties, ReactNode } from "react";
 import { ImageOff } from "lucide-react";
 import { DESCRIPTION_FONT_PX, limits, TITLE_FONT_PX, truncateToWidth } from "@/lib/meta/measure";
@@ -89,13 +91,13 @@ function Picture({ model, className, fit = "cover" }: { model: PreviewModel; cla
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a local object URL or an address the user chose to load
-    <img src={model.image} alt={model.imageAlt} className={cn("block bg-[var(--pv-soft)]", fit === "cover" ? "object-cover" : "object-contain", className)} />
+    <img translate="no" src={model.image} alt={model.imageAlt} className={cn("block bg-[var(--pv-soft)]", fit === "cover" ? "object-cover" : "object-contain", className)} />
   );
 }
 
 function SearchResult({ model, mobile }: { model: PreviewModel; mobile?: boolean }) {
-  const title = model.title || "Page title";
-  const description = model.description || "No description. Search engines will pick some text from the page instead.";
+  const title = model.title || t("Page title");
+  const description = model.description || t("No description. Search engines will pick some text from the page instead.");
   const shownTitle = mobile ? title : truncateToWidth(title, TITLE_FONT_PX, limits.title.px);
   const shownDescription = truncateToWidth(description, DESCRIPTION_FONT_PX, mobile ? limits.description.mobilePx : limits.description.px);
   const crumbs = [model.host, ...model.crumbs].join(" › ");
@@ -104,12 +106,12 @@ function SearchResult({ model, mobile }: { model: PreviewModel; mobile?: boolean
       <div className="flex items-center gap-2.5">
         <SiteDot model={model} />
         <div className="min-w-0 leading-tight">
-          <div translate={model.siteName ? "no" : undefined} className="truncate text-[14px] text-[var(--pv-text)]">{model.siteName || model.host}</div>
-          <div className="truncate text-[12px] text-[var(--pv-muted)]">{crumbs}</div>
+          <div translate="no" dir="auto" className="truncate text-[14px] text-[var(--pv-text)]">{model.siteName || model.host}</div>
+          <div translate="no" dir="ltr" className="truncate text-[12px] text-[var(--pv-muted)]">{crumbs}</div>
         </div>
       </div>
-      <div className={cn("mt-2 text-[var(--pv-link)]", mobile ? "line-clamp-2 text-[18px] leading-[1.3]" : "truncate text-[20px] leading-[1.3]")}>{shownTitle}</div>
-      <p className={cn("mt-1 text-[14px] leading-[1.58] text-[var(--pv-muted)]", !model.description && "italic")}>{shownDescription}</p>
+      <div translate="no" dir="auto" className={cn("mt-2 text-[var(--pv-link)]", mobile ? "line-clamp-2 text-[18px] leading-[1.3]" : "truncate text-[20px] leading-[1.3]")}>{shownTitle}</div>
+      <p translate="no" dir="auto" className={cn("mt-1 text-[14px] leading-[1.58] text-[var(--pv-muted)]", !model.description && "italic")}>{shownDescription}</p>
       {model.noindex ? (
         <p className="mt-2 rounded border border-dashed border-[var(--pv-border)] px-2 py-1 text-[12px] text-[var(--pv-muted)]">
           noindex is set, so this result would not appear at all.
@@ -125,8 +127,8 @@ function LargeCard({ model }: { model: PreviewModel }) {
       <Picture model={model} className="aspect-[1200/630] w-full" />
       <div className="space-y-1 border-t border-[var(--pv-border)] px-3.5 py-3">
         <div translate={model.host ? "no" : undefined} className="truncate text-[12px] tracking-wide text-[var(--pv-muted)] uppercase">{model.host}</div>
-        <div translate={model.socialTitle ? "no" : undefined} className="line-clamp-2 text-[16px] leading-snug font-semibold text-[var(--pv-text)]">{model.socialTitle || "Social title"}</div>
-        <div translate={model.socialDescription ? "no" : undefined} className="line-clamp-2 text-[14px] leading-snug text-[var(--pv-muted)]">{model.socialDescription}</div>
+        <div translate="no" dir="auto" className="line-clamp-2 text-[16px] leading-snug font-semibold text-[var(--pv-text)]">{model.socialTitle || t("Social title")}</div>
+        <div translate="no" dir="auto" className="line-clamp-2 text-[14px] leading-snug text-[var(--pv-muted)]">{model.socialDescription}</div>
       </div>
     </div>
   );
@@ -137,8 +139,8 @@ function CompactCard({ model }: { model: PreviewModel }) {
     <div className="flex max-w-[520px] overflow-hidden rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)]">
       <Picture model={model} className="aspect-square w-[124px] shrink-0 self-stretch" />
       <div className="flex min-w-0 flex-col justify-center gap-1 border-l border-[var(--pv-border)] px-3.5 py-3">
-        <div translate={model.socialTitle ? "no" : undefined} className="line-clamp-2 text-[15px] leading-snug font-semibold text-[var(--pv-text)]">{model.socialTitle || "Social title"}</div>
-        <div translate={model.socialDescription ? "no" : undefined} className="line-clamp-2 text-[13px] leading-snug text-[var(--pv-muted)]">{model.socialDescription}</div>
+        <div translate="no" dir="auto" className="line-clamp-2 text-[15px] leading-snug font-semibold text-[var(--pv-text)]">{model.socialTitle || t("Social title")}</div>
+        <div translate="no" dir="auto" className="line-clamp-2 text-[13px] leading-snug text-[var(--pv-muted)]">{model.socialDescription}</div>
         <div translate={model.host ? "no" : undefined} className="truncate text-[12px] text-[var(--pv-muted)]">{model.host}</div>
       </div>
     </div>
@@ -158,14 +160,14 @@ function ChatUnfurl({ model }: { model: PreviewModel }) {
             <span className="text-[14px] font-bold text-[var(--pv-text)]">Ada K.</span>
             <span className="text-[11px] text-[var(--pv-muted)]">10:42</span>
           </div>
-          <div translate={model.url ? "no" : undefined} className="text-[14px] break-all text-[var(--pv-link)]">{model.url || `https://${model.host}/`}</div>
-          <div className="mt-2 border-l-[3px] pl-3" style={{ borderColor: accent }}>
+          <div translate="no" dir="ltr" className="text-[14px] break-all text-[var(--pv-link)]">{model.url || `https://${model.host}/`}</div>
+          <div className="mt-2 border-s-[3px] ps-3" style={{ borderColor: accent }}>
             <div className="flex items-center gap-1.5">
               <SiteDot model={model} size={16} />
-              <span translate={model.siteName ? "no" : undefined} className="truncate text-[12px] font-semibold text-[var(--pv-muted)]">{model.siteName || model.host}</span>
+              <span translate="no" dir="auto" className="truncate text-[12px] font-semibold text-[var(--pv-muted)]">{model.siteName || model.host}</span>
             </div>
-            <div translate={model.socialTitle ? "no" : undefined} className="mt-1 line-clamp-2 text-[14px] leading-snug font-bold text-[var(--pv-link)]">{model.socialTitle || "Social title"}</div>
-            <div translate={model.socialDescription ? "no" : undefined} className="mt-0.5 line-clamp-3 text-[13px] leading-snug text-[var(--pv-text)]">{model.socialDescription}</div>
+            <div translate="no" dir="auto" className="mt-1 line-clamp-2 text-[14px] leading-snug font-bold text-[var(--pv-link)]">{model.socialTitle || t("Social title")}</div>
+            <div translate="no" dir="auto" className="mt-0.5 line-clamp-3 text-[13px] leading-snug text-[var(--pv-text)]">{model.socialDescription}</div>
             {model.image ? <Picture model={model} fit="cover" className={cn("mt-2 rounded-md", model.largeCard ? "aspect-[1200/630] w-full max-w-[360px]" : "aspect-square w-[88px]")} /> : null}
           </div>
         </div>

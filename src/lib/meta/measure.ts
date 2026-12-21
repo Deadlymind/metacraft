@@ -1,3 +1,5 @@
+import { plural, t } from "@/i18n";
+
 /**
  * Approximate rendered width of text, used for the length meters and the preview truncation.
  * Search results are set in Arial-like faces, so widths are measured with a canvas when one is
@@ -75,15 +77,19 @@ export interface LengthReport {
   message: string;
 }
 
+export function characterCount(count: number): string {
+  return plural(count, "{count} character", "{count} characters");
+}
+
 export function titleReport(text: string): LengthReport {
   const clean = text.trim();
   const chars = [...clean].length;
   const px = textWidth(clean, TITLE_FONT_PX);
-  if (chars === 0) return { chars, px, status: "empty", message: "Add a title. It is the headline of the search result." };
-  if (px > limits.title.px) return { chars, px, status: "long", message: `About ${px - limits.title.px}px too wide: the end will probably be cut off in search results.` };
+  if (chars === 0) return { chars, px, status: "empty", message: t("Add a title. It is the headline of the search result.") };
+  if (px > limits.title.px) return { chars, px, status: "long", message: t("About {width}px too wide: the end will probably be cut off in search results.", { width: px - limits.title.px }) };
   // Short only when it is also narrow: Chinese, Japanese and Korean titles fill the line with few characters.
-  if (chars < limits.title.minChars && px < limits.title.px / 2) return { chars, px, status: "short", message: "Quite short. There is room to say what the page is about." };
-  return { chars, px, status: "good", message: "Fits on one line in search results." };
+  if (chars < limits.title.minChars && px < limits.title.px / 2) return { chars, px, status: "short", message: t("Quite short. There is room to say what the page is about.") };
+  return { chars, px, status: "good", message: t("Fits on one line in search results.") };
 }
 
 export function descriptionReport(text: string): LengthReport {
@@ -91,9 +97,9 @@ export function descriptionReport(text: string): LengthReport {
   const chars = [...clean].length;
   const px = textWidth(clean, DESCRIPTION_FONT_PX);
   const l = limits.description;
-  if (chars === 0) return { chars, px, status: "empty", message: "Add a description. Without one, search engines pick their own snippet." };
-  if (px > l.px) return { chars, px, status: "long", message: "Longer than desktop results usually show. Put the important part first." };
-  if (chars < l.minChars && px < l.px / 2) return { chars, px, status: "short", message: "Quite short. Search engines may replace it with text from the page." };
-  if (px > l.mobilePx) return { chars, px, status: "good", message: "Fits desktop results. Mobile results will cut it a little earlier." };
-  return { chars, px, status: "good", message: "Fits desktop and mobile results." };
+  if (chars === 0) return { chars, px, status: "empty", message: t("Add a description. Without one, search engines pick their own snippet.") };
+  if (px > l.px) return { chars, px, status: "long", message: t("Longer than desktop results usually show. Put the important part first.") };
+  if (chars < l.minChars && px < l.px / 2) return { chars, px, status: "short", message: t("Quite short. Search engines may replace it with text from the page.") };
+  if (px > l.mobilePx) return { chars, px, status: "good", message: t("Fits desktop results. Mobile results will cut it a little earlier.") };
+  return { chars, px, status: "good", message: t("Fits desktop and mobile results.") };
 }

@@ -1,29 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { escapeAttr, escapeText } from "@/lib/meta/escape";
+import { exampleProject } from "@/lib/meta/presets";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck, CircleX, FileInput, ScanSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { importHtml, type CheckStatus, type ImportResult } from "@/lib/meta/parse";
+import { importHtml, type CheckStatus } from "@/lib/meta/parse";
 import type { Project } from "@/lib/meta/types";
 import { cn } from "@/lib/utils";
 
 /** A realistic head with a few deliberate problems, so the audit has something to find. */
-const SAMPLE = `<!doctype html>
+function sampleHtml(localized: boolean) {
+  const text = (key: string) => localized ? t(key) : key;
+  return `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Northlight Coffee Roasters</title>
-  <title>Home</title>
-  <meta name="description" content="Small-batch coffee, roasted in Leeds.">
-  <meta name="description" content="Northlight roasts small batches of speciality coffee in Leeds and ships them across the UK within 48 hours. Subscriptions, single origins and gear.">
+  <title>${escapeText(text("Home"))}</title>
+  <meta name="description" content="${escapeAttr(text("Small-batch coffee, roasted in Leeds."))}">
+  <meta name="description" content="${escapeAttr(text("Northlight roasts small batches of speciality coffee in Leeds and ships them across the UK within 48 hours. Subscriptions, single origins and gear."))}">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Northlight Coffee Roasters & Co. — &quot;Small batches&quot;, big flavour">
+  <meta property="og:title" content="${escapeAttr(text('Northlight Coffee Roasters & Co. — "Small batches", big flavour'))}">
   <meta property="og:site_name" content="Northlight">
   <meta property="og:image" content="/images/share.jpg">
   <meta name="twitter:site" content="@northlightcoffee">
@@ -34,6 +40,7 @@ const SAMPLE = `<!doctype html>
 </head>
 <body></body>
 </html>`;
+}
 
 const statusIcon: Record<CheckStatus, typeof CircleCheck> = { pass: CircleCheck, warn: CircleAlert, fail: CircleX };
 const statusColor: Record<CheckStatus, string> = { pass: "text-ok", warn: "text-warn", fail: "text-destructive" };
@@ -46,7 +53,7 @@ function ScoreDial({ score }: { score: number }) {
   const word = score >= 85 ? "Healthy" : score >= 60 ? "Needs work" : "Poor";
   return (
     <div className="flex items-center gap-4">
-      <svg viewBox="0 0 80 80" className="size-20 shrink-0" role="img" aria-label={`Audit score ${score} out of 100`}>
+      <svg viewBox="0 0 80 80" className="size-20 shrink-0" role="img" data-user-content="" aria-label={t("Audit score {score} out of 100", { score })}>
         <circle cx="40" cy="40" r={r} fill="none" stroke="var(--muted)" strokeWidth="7" />
         <circle
           cx="40"
@@ -82,12 +89,12 @@ export function ImportDialog({
   onOpenChange: (open: boolean) => void;
   onApply: (project: Project, score: number) => void;
 }) {
-  const [html, setHtml] = useState("");
-  const [result, setResult] = useState<ImportResult | null>(null);
-
-  const audit = () => {
-    if (html.trim()) setResult(importHtml(html));
-  };
+  const lang = useLocale();
+  // A null source follows the built-in example until the user edits any part of it.
+  const [source, setHtml] = useState<string | null>("");
+  const [audited, setAudited] = useState(false);
+  const html = source ?? sampleHtml(true);
+  const result = useMemo(() => audited && lang ? importHtml(html) : null, [audited, html, lang]);
 
   const groups: { status: CheckStatus; title: string }[] = [
     { status: "fail", title: "Missing or broken" },
@@ -111,9 +118,9 @@ export function ImportDialog({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <ScoreDial score={result.score} />
                 <div className="tabular text-right text-xs text-muted-foreground">
-                  <div>{result.tagCount} tags read</div>
-                  <div>
-                    {result.missing.length} missing or broken · {result.duplicates.length} duplicated
+                  <div translate="no">{plural(result.tagCount, "{count} tag read", "{count} tags read")}</div>
+                  <div translate="no">
+                    {t("{missing} missing or broken · {duplicates} duplicated", { missing: result.missing.length, duplicates: result.duplicates.length })}
                   </div>
                 </div>
               </div>
@@ -132,7 +139,7 @@ export function ImportDialog({
                         {d.values.length > 0 ? (
                           <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 text-xs text-muted-foreground">
                             {d.values.map((v, i) => (
-                              <li key={i} className="break-words">
+                              <li key={i} translate={v ? "no" : undefined} dir="auto" className="break-words">
                                 {v || <em>empty</em>}
                               </li>
                             ))}
@@ -161,9 +168,9 @@ export function ImportDialog({
                           <div className="min-w-0">
                             <div className="font-medium">
                               <span className="sr-only">{statusWord[c.status]}: </span>
-                              {c.label}
+                              <span translate="no">{c.label}</span>
                             </div>
-                            <div className="text-xs break-words text-muted-foreground">{c.detail}</div>
+                            <div translate="no" className="text-xs break-words text-muted-foreground">{c.detail}</div>
                           </div>
                         </li>
                       ))}
@@ -179,22 +186,23 @@ export function ImportDialog({
                   </h3>
                   <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
                     {result.notes.map((n) => (
-                      <li key={n}>{n}</li>
+                      <li translate="no" key={n}>{n}</li>
                     ))}
                   </ul>
                 </section>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
-              <Button type="button" variant="ghost" onClick={() => setResult(null)}>
+              <Button type="button" variant="ghost" onClick={() => setAudited(false)}>
                 <ArrowLeft /> Edit the HTML
               </Button>
               <Button
                 type="button"
                 className="bg-brand text-brand-foreground hover:bg-brand/90"
                 onClick={() => {
-                  onApply(result.project, result.score);
-                  setResult(null);
+                  const project = source === null ? exampleProject(importHtml(sampleHtml(false)).project) : result.project;
+                  onApply(project, result.score);
+                  setAudited(false);
                   setHtml("");
                   onOpenChange(false);
                 }}
@@ -208,12 +216,13 @@ export function ImportDialog({
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
               <div className="flex items-center justify-between">
                 <Label htmlFor="import-html">HTML</Label>
-                <button type="button" onClick={() => setHtml(SAMPLE)} className="text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">
+                <button type="button" onClick={() => setHtml(null)} className="text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">
                   Use a sample with mistakes
                 </button>
               </div>
               <Textarea
                 id="import-html"
+                dir="ltr"
                 value={html}
                 onChange={(e) => setHtml(e.target.value)}
                 placeholder={'<head>\n  <title>…</title>\n  <meta name="description" content="…">\n</head>'}
@@ -227,7 +236,7 @@ export function ImportDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="button" disabled={!html.trim()} onClick={audit} className="bg-brand text-brand-foreground hover:bg-brand/90">
+              <Button type="button" disabled={!html.trim()} onClick={() => setAudited(true)} className="bg-brand text-brand-foreground hover:bg-brand/90">
                 <ScanSearch /> Audit the tags
               </Button>
             </div>

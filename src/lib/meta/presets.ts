@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { emptyProject, type Project } from "./types";
 
 export interface Preset {
@@ -195,3 +196,51 @@ export const presets: Preset[] = [
     },
   },
 ];
+
+const regions: Record<string, string> = {
+  fr: "FR", ar: "SA", tr: "TR", es: "ES", de: "DE", it: "IT", pt: "BR", nl: "NL", pl: "PL", ru: "RU",
+  uk: "UA", hi: "IN", bn: "BD", id: "ID", vi: "VN", ja: "JP", ko: "KR", zh: "CN", ur: "PK",
+};
+
+const exampleText = ["title", "description", "ogTitle", "ogDescription", "ogImageAlt", "articleSection", "articleTags"] as const;
+
+/** Only called for a new blank form, a built-in preset, or the untouched sample HTML. */
+export function exampleProject(project: Project): Project {
+  const { meta, schema } = project;
+  project.exampleFields = [...exampleText.filter((key) => meta[key]), "lang", "locale"];
+  if (schema.product.name) schema.product.exampleName = true;
+  for (const item of schema.breadcrumbs.items) if (item.name) item.exampleName = true;
+  for (const item of schema.faq.items) {
+    if (item.q) item.exampleQ = true;
+    if (item.a) item.exampleA = true;
+  }
+  return project;
+}
+
+/** Edits remove the corresponding flag. Flags on list items follow the item when rows are deleted. */
+export function localizedProject(source: Project, lang: string): Project {
+  const fields = source.exampleFields;
+  const meta = { ...source.meta };
+  const schema = { ...source.schema };
+  if (lang !== "en") {
+    for (const key of exampleText) {
+      if (fields?.includes(key)) meta[key] = t(meta[key]);
+    }
+    if (fields?.includes("lang") && meta.lang) meta.lang = lang;
+    if (fields?.includes("locale") && meta.locale && regions[lang]) meta.locale = `${lang}_${regions[lang]}`;
+    if (schema.product.exampleName) schema.product = { ...schema.product, name: t(schema.product.name) };
+    schema.breadcrumbs = {
+      ...schema.breadcrumbs,
+      items: schema.breadcrumbs.items.map((item) => item.exampleName ? { ...item, name: t(item.name) } : item),
+    };
+    schema.faq = {
+      ...schema.faq,
+      items: schema.faq.items.map((item) => ({
+        ...item,
+        q: item.exampleQ ? t(item.q) : item.q,
+        a: item.exampleA ? t(item.a) : item.a,
+      })),
+    };
+  }
+  return { ...source, meta, schema };
+}

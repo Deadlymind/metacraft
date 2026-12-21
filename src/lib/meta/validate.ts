@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { sitemapEntries } from "./generate";
 import { descriptionReport, titleReport } from "./measure";
 import { effective } from "./tags";
@@ -36,16 +37,17 @@ export function validate(project: Project, image?: ImageFacts | null): Issue[] {
   const { meta, schema, files } = project;
   const e = effective(meta);
   const issues: Issue[] = [];
-  const add = (level: IssueLevel, tab: Issue["tab"], message: string) => issues.push({ level, tab, message });
+  const add = (level: IssueLevel, tab: Issue["tab"], message: string, values?: Record<string, string | number>) =>
+    issues.push({ level, tab, message: t(message, values) });
 
   const title = titleReport(meta.title);
   if (title.status === "empty") add("error", "page", "The page has no title.");
-  else if (title.status === "long") add("warn", "page", `The title is about ${title.px}px wide and will probably be cut off in search results.`);
+  else if (title.status === "long") add("warn", "page", "The title is about {width}px wide and will probably be cut off in search results.", { width: title.px });
   else if (title.status === "short") add("tip", "page", "The title is short. Most pages have room for 30 to 60 characters.");
 
   const description = descriptionReport(meta.description);
   if (description.status === "empty") add("error", "page", "The page has no meta description.");
-  else if (description.status === "long") add("warn", "page", `The description is ${description.chars} characters and will be cut off in search results.`);
+  else if (description.status === "long") add("warn", "page", "The description is {count} characters and will be cut off in search results.", { count: description.chars });
   else if (description.status === "short") add("tip", "page", "The description is short. Aim for 70 to 160 characters.");
 
   const canonical = meta.canonical.trim();
@@ -59,11 +61,11 @@ export function validate(project: Project, image?: ImageFacts | null): Issue[] {
 
   const lang = meta.lang.trim();
   if (!lang) add("tip", "page", "No language set. Add one so the root element can carry a lang attribute.");
-  else if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) add("warn", "page", `"${lang}" does not look like a language tag. Use a form such as en or en-GB.`);
+  else if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) add("warn", "page", '"{lang}" does not look like a language tag. Use a form such as en or en-GB.', { lang });
   const locale = meta.locale.trim();
-  if (locale && !/^[a-z]{2,3}_[A-Z]{2}$/.test(locale)) add("warn", "page", `The Open Graph locale should look like en_US (language_TERRITORY), not "${locale}".`);
+  if (locale && !/^[a-z]{2,3}_[A-Z]{2}$/.test(locale)) add("warn", "page", 'The Open Graph locale should look like en_US (language_TERRITORY), not "{locale}".', { locale });
   if (lang && locale && lang.slice(0, 2).toLowerCase() !== locale.slice(0, 2).toLowerCase()) {
-    add("warn", "page", `The language (${lang}) and the Open Graph locale (${locale}) point to different languages.`);
+    add("warn", "page", "The language ({lang}) and the Open Graph locale ({locale}) point to different languages.", { lang, locale });
   }
   const color = meta.themeColor.trim();
   if (color && !COLOR.test(color)) add("warn", "page", "The theme colour is not a valid CSS colour.");
@@ -110,7 +112,7 @@ export function validate(project: Project, image?: ImageFacts | null): Issue[] {
   }
   if (image) {
     if (w > 0 && h > 0 && (w !== image.width || h !== image.height)) {
-      add("warn", "image", `The tags say ${w} × ${h}, but the image you added is ${image.width} × ${image.height}.`);
+      add("warn", "image", "The tags say {tags}, but the image you added is {actual}.", { tags: `${w} × ${h}`, actual: `${image.width} × ${image.height}` });
     }
     if (image.bytes && image.bytes > 5 * 1024 * 1024) add("warn", "image", "The image is over 5 MB. Several platforms refuse social images that large.");
   }

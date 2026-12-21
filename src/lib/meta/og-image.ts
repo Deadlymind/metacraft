@@ -1,3 +1,5 @@
+import { rtl, t as translate } from "@/i18n";
+
 /** The built-in Open Graph image maker: everything is drawn on a 1200 × 630 canvas. */
 
 export const OG_WIDTH = 1200;
@@ -192,13 +194,16 @@ export function drawOgImage(canvas: HTMLCanvasElement, design: OgDesign, logo: L
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const family = families[design.font];
-  const title = design.title.trim() || "Your page title";
+  const title = design.title.trim() || translate("Your page title");
   const subtitle = design.subtitle.trim();
   const label = design.label.trim();
   const pad = 80;
 
   drawBackground(ctx, design);
   ctx.textBaseline = "alphabetic";
+  ctx.direction = rtl() ? "rtl" : "ltr";
+  // Keep the explicit left and split layouts anchored even when the text runs RTL.
+  ctx.textAlign = "left";
 
   if (design.layout === "center") {
     const maxWidth = OG_WIDTH - pad * 2.5;

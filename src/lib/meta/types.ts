@@ -70,11 +70,14 @@ export type StringKey = { [K in MetaKey]: MetaState[K] extends string ? K : neve
 export type BooleanKey = { [K in MetaKey]: MetaState[K] extends boolean ? K : never }[MetaKey];
 
 export interface FaqItem {
+  exampleQ?: boolean;
+  exampleA?: boolean;
   q: string;
   a: string;
 }
 
 export interface Crumb {
+  exampleName?: boolean;
   name: string;
   url: string;
 }
@@ -98,6 +101,7 @@ export interface SchemaState {
     publisherLogo: string;
   };
   product: {
+    exampleName: boolean;
     on: boolean;
     name: string;
     description: string;
@@ -130,6 +134,8 @@ export interface FilesState {
 }
 
 export interface Project {
+  /** Unedited example fields are stored in English and localized only for display and export. */
+  exampleFields?: string[];
   meta: MetaState;
   schema: SchemaState;
   files: FilesState;
@@ -199,6 +205,7 @@ export const emptySchema: SchemaState = {
     publisherLogo: "",
   },
   product: {
+    exampleName: false,
     on: false,
     name: "",
     description: "",
@@ -212,7 +219,7 @@ export const emptySchema: SchemaState = {
     reviewCount: "",
   },
   faq: { on: false, items: [{ q: "", a: "" }] },
-  breadcrumbs: { on: false, items: [{ name: "Home", url: "" }] },
+  breadcrumbs: { on: false, items: [{ name: "Home", url: "", exampleName: true }] },
 };
 
 export const emptyFiles: FilesState = {
@@ -243,6 +250,9 @@ export function coerceProject(input: unknown): Project {
   const src = input as Record<string, unknown>;
   mergeKnown(base.meta as unknown as Record<string, unknown>, src.meta);
   mergeKnown(base.files as unknown as Record<string, unknown>, src.files);
+  if (Array.isArray(src.exampleFields)) {
+    base.exampleFields = src.exampleFields.filter((v): v is string => typeof v === "string").slice(0, 16);
+  }
   const schema = src.schema;
   if (schema && typeof schema === "object") {
     const s = schema as Record<string, unknown>;
@@ -256,7 +266,7 @@ export function coerceProject(input: unknown): Project {
       if (Array.isArray(faq.items)) {
         const items = faq.items
           .filter((i): i is Record<string, unknown> => !!i && typeof i === "object")
-          .map((i) => ({ q: typeof i.q === "string" ? i.q : "", a: typeof i.a === "string" ? i.a : "" }));
+          .map((i) => ({ exampleQ: i.exampleQ === true, exampleA: i.exampleA === true, q: typeof i.q === "string" ? i.q : "", a: typeof i.a === "string" ? i.a : "" }));
         if (items.length) base.schema.faq.items = items.slice(0, 50);
       }
     }
@@ -266,7 +276,7 @@ export function coerceProject(input: unknown): Project {
       if (Array.isArray(crumbs.items)) {
         const items = crumbs.items
           .filter((i): i is Record<string, unknown> => !!i && typeof i === "object")
-          .map((i) => ({ name: typeof i.name === "string" ? i.name : "", url: typeof i.url === "string" ? i.url : "" }));
+          .map((i) => ({ exampleName: i.exampleName === true, name: typeof i.name === "string" ? i.name : "", url: typeof i.url === "string" ? i.url : "" }));
         if (items.length) base.schema.breadcrumbs.items = items.slice(0, 30);
       }
     }

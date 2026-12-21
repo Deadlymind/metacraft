@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import type { LengthReport } from "@/lib/meta/measure";
+import { t } from "@/i18n";
+import { characterCount, type LengthReport } from "@/lib/meta/measure";
 import { cn } from "@/lib/utils";
 
 export function Field({
@@ -46,6 +47,7 @@ export function TextField({
   onChange,
   hint,
   placeholder,
+  rawPlaceholder,
   mono,
   className,
   inputMode,
@@ -58,6 +60,7 @@ export function TextField({
   onChange: (value: string) => void;
   hint?: ReactNode;
   placeholder?: string;
+  rawPlaceholder?: boolean;
   mono?: boolean;
   className?: string;
   inputMode?: "text" | "url" | "numeric" | "decimal";
@@ -70,7 +73,9 @@ export function TextField({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        translate="no"
+        dir={mono ? "ltr" : "auto"}
+        placeholder={placeholder && !rawPlaceholder ? t(placeholder) : placeholder}
         inputMode={inputMode}
         maxLength={maxLength}
         aria-describedby={hint ? `${id}-hint` : undefined}
@@ -89,6 +94,7 @@ export function AreaField({
   onChange,
   hint,
   placeholder,
+  rawPlaceholder,
   rows = 3,
   mono,
   className,
@@ -101,6 +107,7 @@ export function AreaField({
   onChange: (value: string) => void;
   hint?: ReactNode;
   placeholder?: string;
+  rawPlaceholder?: boolean;
   rows?: number;
   mono?: boolean;
   className?: string;
@@ -113,7 +120,9 @@ export function AreaField({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        translate="no"
+        dir={mono ? "ltr" : "auto"}
+        placeholder={placeholder && !rawPlaceholder ? t(placeholder) : placeholder}
         rows={rows}
         maxLength={maxLength}
         aria-describedby={hint ? `${id}-hint` : undefined}
@@ -190,7 +199,7 @@ export function LengthMeter({
   const fill = Math.min(100, (report.px / scale) * 100);
   return (
     <div id={id} className="space-y-1.5" aria-live="polite">
-      <div className="relative pt-4">
+      <div className="relative pt-4" dir="ltr">
         <div className="h-2 overflow-hidden rounded-full bg-muted">
           <div className={cn("h-full rounded-full transition-[width] duration-150", tone.bar)} style={{ width: `${fill}%` }} />
         </div>
@@ -203,10 +212,12 @@ export function LengthMeter({
       </div>
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
         <span className={cn("font-medium", tone.text)}>{tone.word}</span>
-        <span className="tabular text-muted-foreground">
-          {report.chars} characters (guide: up to {charLimit}) · about {report.px} of {marks[marks.length - 1].px}px
+        <span translate="no" className="tabular text-muted-foreground">
+          {t("{length} (guide: up to {max}) · about {width} of {limit}px", {
+            length: characterCount(report.chars), max: charLimit, width: report.px, limit: marks[marks.length - 1].px,
+          })}
         </span>
-        <span className="text-muted-foreground">{report.message}</span>
+        <span translate="no" className="text-muted-foreground">{report.message}</span>
       </p>
     </div>
   );

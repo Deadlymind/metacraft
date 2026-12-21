@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { t } from "@/i18n";
 import { Check, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,24 +24,21 @@ export function OutputPanel({ project, today }: { project: Project; today: strin
   const [active, setActive] = useState("html");
   const [copied, setCopied] = useState<string | null>(null);
 
-  const outputs = useMemo<Output[]>(
-    () => [
-      { id: "html", label: "HTML", filename: "head.html", mime: "text/html", code: renderHead(project), note: "Paste inside the <head> of the page." },
-      { id: "next", label: "Next.js", filename: "metadata.ts", mime: "text/plain", code: renderNextMetadata(project), note: "For a layout.tsx or page.tsx in the App Router." },
-      {
-        id: "jsonld",
-        label: "JSON-LD",
-        filename: "structured-data.html",
-        mime: "text/html",
-        code: renderJsonLd(project),
-        note: "One script element per type. Place them in the head or the body.",
-        empty: "No structured data yet. Switch a type on in the Schema tab.",
-      },
-      { id: "robots", label: "robots.txt", filename: "robots.txt", mime: "text/plain", code: renderRobotsTxt(project), note: "Save as /robots.txt at the root of the domain." },
-      { id: "sitemap", label: "sitemap.xml", filename: "sitemap.xml", mime: "application/xml", code: renderSitemapXml(project, today), note: "Save as /sitemap.xml, or wherever the Sitemap line points." },
-    ],
-    [project, today],
-  );
+  const outputs: Output[] = [
+    { id: "html", label: "HTML", filename: "head.html", mime: "text/html", code: renderHead(project), note: "Paste inside the <head> of the page." },
+    { id: "next", label: "Next.js", filename: "metadata.ts", mime: "text/plain", code: renderNextMetadata(project), note: "For a layout.tsx or page.tsx in the App Router." },
+    {
+      id: "jsonld",
+      label: "JSON-LD",
+      filename: "structured-data.html",
+      mime: "text/html",
+      code: renderJsonLd(project),
+      note: "One script element per type. Place them in the head or the body.",
+      empty: "No structured data yet. Switch a type on in the Schema tab.",
+    },
+    { id: "robots", label: "robots.txt", filename: "robots.txt", mime: "text/plain", code: renderRobotsTxt(project), note: "Save as /robots.txt at the root of the domain." },
+    { id: "sitemap", label: "sitemap.xml", filename: "sitemap.xml", mime: "application/xml", code: renderSitemapXml(project, today), note: "Save as /sitemap.xml, or wherever the Sitemap line points." },
+  ];
 
   const copy = async (o: Output) => {
     if (await copyText(o.code)) {
@@ -88,7 +86,8 @@ export function OutputPanel({ project, today }: { project: Project; today: strin
           {o.code ? (
             <pre
               tabIndex={0}
-              aria-label={`${o.label} output`}
+              dir="ltr"
+              aria-label={t(`${o.label} output`)}
               data-output={o.id}
               className="scroll-thin max-h-[560px] overflow-auto rounded-lg border bg-muted/40 p-3.5 font-mono text-[12.5px] leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >

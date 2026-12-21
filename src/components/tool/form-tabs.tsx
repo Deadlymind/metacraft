@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/i18n";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitemapEntries, sitemapLocation } from "@/lib/meta/generate";
@@ -222,6 +223,7 @@ export function SocialTab({ meta, set }: TabProps) {
         label="Social title"
         value={meta.ogTitle}
         onChange={(v) => set("ogTitle", v)}
+        rawPlaceholder={!!meta.title}
         placeholder={meta.title || "Uses the page title when empty"}
         maxLength={300}
         hint="Leave empty to reuse the page title. Cards have their own site label, so the title can drop the site name."
@@ -231,6 +233,7 @@ export function SocialTab({ meta, set }: TabProps) {
         label="Social description"
         value={meta.ogDescription}
         onChange={(v) => set("ogDescription", v)}
+        rawPlaceholder={!!meta.description}
         placeholder={meta.description || "Uses the meta description when empty"}
         rows={2}
         maxLength={1000}
@@ -258,7 +261,7 @@ export function SocialTab({ meta, set }: TabProps) {
             <TextField id="f-prod-currency" label="Currency" value={meta.productCurrency} onChange={(v) => set("productCurrency", v)} placeholder="USD" mono maxLength={3} hint="Three-letter ISO 4217 code." />
             <Field id="f-prod-availability" label="Availability">
               <Select value={meta.productAvailability || UNSET} onValueChange={(v) => set("productAvailability", v === UNSET ? "" : v)}>
-                <SelectTrigger id="f-prod-availability" className="w-full">
+                <SelectTrigger translate={meta.productAvailability && !["in stock", "out of stock", "preorder", "backorder", "discontinued"].includes(meta.productAvailability) ? "no" : undefined} id="f-prod-availability" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -269,7 +272,7 @@ export function SocialTab({ meta, set }: TabProps) {
                   <SelectItem value="backorder">backorder</SelectItem>
                   <SelectItem value="discontinued">discontinued</SelectItem>
                   {meta.productAvailability && !["in stock", "out of stock", "preorder", "backorder", "discontinued"].includes(meta.productAvailability) ? (
-                    <SelectItem value={meta.productAvailability}>{meta.productAvailability}</SelectItem>
+                    <SelectItem translate="no" value={meta.productAvailability}>{meta.productAvailability}</SelectItem>
                   ) : null}
                 </SelectContent>
               </Select>
@@ -377,7 +380,7 @@ export function FilesTab({
         rows={4}
         mono
         maxLength={20000}
-        aside={`${count} URL${count === 1 ? "" : "s"}`}
+        aside={plural(count, "{count} URL", "{count} URLs")}
         hint="Paths or full URLs. Paths are joined to the canonical URL's domain. Empty means just this page."
       />
       <div className="grid gap-4 sm:grid-cols-2">
