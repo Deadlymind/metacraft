@@ -111,7 +111,7 @@ export function ImageTab({
         <div className="space-y-4 rounded-xl border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 text-sm">
-              <div className="truncate font-medium">{image.name}</div>
+              <div className="truncate font-medium" translate="no">{image.name}</div>
               <div className="tabular text-xs text-muted-foreground">
                 {image.width} × {image.height} · {(image.width / image.height).toFixed(2)}:1 · {formatBytes(image.bytes)}
               </div>

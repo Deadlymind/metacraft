@@ -225,7 +225,7 @@ function WorkspaceInner() {
               <DropdownMenuLabel>Start from an example</DropdownMenuLabel>
               {presets.map((p) => (
                 <DropdownMenuItem key={p.id} onSelect={() => replaceProject(p.build(), `Loaded the ${p.name.toLowerCase()} preset.`)} className="flex-col items-start gap-0">
-                  <span className="font-medium">{p.name}</span>
+                  <span className="font-medium" translate="no">{p.name}</span>
                   <span className="text-xs text-muted-foreground">{p.blurb}</span>
                 </DropdownMenuItem>
               ))}
