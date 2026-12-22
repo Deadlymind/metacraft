@@ -216,7 +216,7 @@ export function gradeEssay(html: string): Essay {
   full("once");
   for (const { name, found } of twice) {
     points.once = Math.max(0, points.once - 3);
-    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), t("{name} is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
+    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), t("“{name}” is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
   }
 
   // Link cards

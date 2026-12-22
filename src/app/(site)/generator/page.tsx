@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Workspace } from "@/components/tool/workspace";
 import "@/styles/readers.css";
-import "@/styles/home.css";
+import "@/styles/essay.css";
+import "@/styles/form.css";
+import "@/styles/work.css";
 
 export const metadata: Metadata = {
   title: "Generator",

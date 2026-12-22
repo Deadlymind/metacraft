@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EssayDesk } from "@/components/essay/essay";
+import { CheckDesk } from "@/components/essay/essay";
 import "@/styles/readers.css";
 import "@/styles/essay.css";
 
@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main id="content" className="check">
+    <main id="content" className="check-page">
       <div className="check-top">
         <h1>Check a page</h1>
         <p>Paste a head or a whole page. The marks stand in the line they are about.</p>
       </div>
-      <EssayDesk files />
+      <CheckDesk />
     </main>
   );
 }

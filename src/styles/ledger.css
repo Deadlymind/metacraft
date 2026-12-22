@@ -35,6 +35,10 @@
   line-height: 1.28;
   overflow-wrap: anywhere;
 }
+.ledger-title[data-empty] {
+  color: var(--warn);
+  font-style: italic;
+}
 .ledger-text {
   margin-top: 7px;
   max-width: 78ch;
@@ -57,7 +61,7 @@
   overflow-wrap: anywhere;
 }
 /* The mark at two thirds is where the room ends. */
-.bar {
+.gauge {
   position: relative;
   display: block;
   width: min(100%, 420px);
@@ -65,23 +69,23 @@
   margin-top: 3px;
   background: linear-gradient(90deg, var(--shade) 66.6%, transparent 66.6%);
 }
-[dir="rtl"] .bar {
+[dir="rtl"] .gauge {
   background: linear-gradient(270deg, var(--shade) 66.6%, transparent 66.6%);
 }
-.bar > span {
+.gauge > span {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
   width: calc(var(--full) * 66.6%);
   background: var(--link);
 }
-.bar[data-over] > span {
+.gauge[data-over] > span {
   background: linear-gradient(90deg, var(--link) calc(100% / var(--full)), var(--warn) 0);
 }
-[dir="rtl"] .bar[data-over] > span {
+[dir="rtl"] .gauge[data-over] > span {
   background: linear-gradient(270deg, var(--link) calc(100% / var(--full)), var(--warn) 0);
 }
-.bar::after {
+.gauge::after {
   content: "";
   position: absolute;
   inset-block: -3px;
@@ -89,18 +93,166 @@
   width: 2px;
   background: var(--ink);
 }
-.ledger-text + .bar > span {
+.ledger-text + .gauge > span {
   background: var(--soft);
 }
-.ledger-text + .bar[data-over] > span {
+.ledger-text + .gauge[data-over] > span {
   background: linear-gradient(90deg, var(--soft) calc(100% / var(--full)), var(--warn) 0);
+}
+.ledger-side {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.ledger-remarks:empty {
+  display: none;
+}
+.ledger-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+}
+.ledger-form.section {
+  gap: 14px;
+  padding: 0 0 8px;
+}
+
+/* The page of its own */
+.many {
+  width: 100%;
+  padding-bottom: 80px;
+}
+.many-top {
+  padding: 26px var(--side) 18px;
+}
+.many-top h1 {
+  font-size: clamp(36px, 4.6vw, 60px);
+  letter-spacing: -0.03em;
+}
+.many-top p {
+  margin-top: 8px;
+}
+.many .bar {
+  position: sticky;
+  top: 0;
+  padding-inline: calc(var(--side) - 8px) var(--side);
+}
+.many-set.section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(90px, 0.5fr);
+  gap: 16px;
+  max-width: 980px;
+  padding: 22px var(--side) 6px;
+}
+.many .section :is(input[type="text"], .grow) {
+  background: var(--paper);
+}
+.many-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 14px var(--side);
+}
+.many-find > p {
+  font-variant-numeric: tabular-nums;
+}
+.many-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 280px;
+}
+.many-search svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  color: var(--soft);
+}
+.many-search input {
+  width: 100%;
+  height: 44px;
+  padding-inline: 38px 10px;
+  border: 0;
+  border-bottom: 3px solid var(--edge);
+  border-radius: 3px 3px 0 0;
+  background: var(--paper);
+  font-size: 16px;
+}
+.many .ledger {
+  max-width: none;
+  margin-inline: var(--side);
+}
+.many-none {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-width: 60ch;
+  padding: 40px var(--side);
+  font-size: 18px;
+}
+.many-more {
+  margin: 24px var(--side);
+}
+.column-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.column-look {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.column-look li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.column-look b {
+  color: var(--link);
+  font-weight: 500;
+}
+.window-acts {
+  margin-top: 20px;
+}
+@media (max-width: 859px) {
+  .many .bar {
+    flex-wrap: wrap;
+  }
+  .many .bar-btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .many .bar-btn {
+    padding-inline: 11px;
+  }
+  .many .saved {
+    visibility: hidden;
+  }
+  .many-set.section {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
+  .many-set.section > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 760px) {
   .ledger > li {
     grid-template-columns: 28px minmax(0, 1fr);
     column-gap: 6px;
   }
-  .ledger-remarks {
+  .ledger-side {
     grid-column: 2;
     margin-top: 10px;
   }

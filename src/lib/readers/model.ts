@@ -1,9 +1,12 @@
 // What each of the five readers gets to see of one page. The home page, the workspace and the tests all ask here.
-import { plural, t } from "@/i18n";
+import { locale, plural, t } from "@/i18n";
 import { type Cut, cutAtEdge, cutAtLines, cutAtWord } from "@/lib/text/measure";
 import { room, type } from "@/lib/meta/lengths";
+import { buildOne } from "@/lib/schema/build";
+import { checkNode } from "@/lib/schema/check";
+import { isRealDate } from "@/lib/meta/values";
 import { effective } from "@/lib/meta/tags";
-import type { Project } from "@/lib/meta/types";
+import type { Project, SchemaKind } from "@/lib/meta/types";
 import { breadcrumbPath, displayHost } from "@/lib/meta/url";
 
 export type ReaderId = "search" | "chat" | "feed" | "tab" | "voice";
@@ -25,8 +28,11 @@ export const sizes = {
   bookmark: { title: 13, wide: 128 },
 } as const;
 
+/** What structured data may add to a result. The search engine decides whether it does. */
+export type Extra = { stars: number | null; facts: string[] };
+
 export type Reading = {
-  search: { site: string; trail: string[]; title: Cut; description: Cut; hidden: boolean };
+  search: { site: string; trail: string[]; title: Cut; description: Cut; hidden: boolean; extra: Extra };
   phone: { title: Cut; description: Cut };
   chat: { host: string; title: Cut; description: Cut; large: boolean };
   feed: { host: string; title: Cut; large: boolean };
@@ -35,13 +41,54 @@ export type Reading = {
   lang: string;
 };
 
+/** The data of a kind that is switched on and has nothing in it that would keep it from being shown. */
+function sound(project: Project, kind: SchemaKind): Record<string, unknown> | null {
+  if (!project.schema[kind].on || !project.schema.inHead) return null;
+  const data = buildOne(project, kind)?.data;
+  return data && !checkNode(data).some(({ level }) => level === "error") ? data : null;
+}
+
+const day = (value: string, lang: string): string => {
+  if (!isRealDate(value)) return "";
+  // The day and the hour as they were written, whatever clock this device follows.
+  const [date, time] = value.split("T");
+  const [year, month, at] = date.split("-").map(Number);
+  const [hour, minute] = (time ?? "0:0").split(":").map(Number);
+  return new Intl.DateTimeFormat(lang, { dateStyle: "medium", ...(time ? { timeStyle: "short" as const } : {}), timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, at, hour, minute)));
+};
+const money = (price: string, currency: string, lang: string): string => {
+  try {
+    return new Intl.NumberFormat(lang, { style: "currency", currency }).format(Number(price));
+  } catch {
+    return `${price} ${currency}`;
+  }
+};
+const stock: Record<string, string> = { InStock: "In stock", LimitedAvailability: "Few left", OutOfStock: "Out of stock", SoldOut: "Sold out", PreOrder: "Preorder", BackOrder: "Backorder", OnlineOnly: "Online only", InStoreOnly: "In the shop only", Discontinued: "Discontinued" };
+
+function extraOf(project: Project, lang: string): Extra {
+  const { product, recipe, event } = project.schema;
+  const rated = (form: { ratingValue: string; reviewCount: string }) => (form.ratingValue.trim() && form.reviewCount.trim() ? Number(form.ratingValue) : null);
+  const votes = (form: { ratingValue: string; reviewCount: string }) => (rated(form) === null ? [] : [t("{value} from {count} reviews", { value: form.ratingValue.trim(), count: form.reviewCount.trim() })]);
+  if (sound(project, "product")) return { stars: rated(product), facts: [...votes(product), ...(product.price.trim() ? [money(product.price, product.currency, lang)] : []), ...(stock[product.availability] ? [t(stock[product.availability])] : [])] };
+  if (sound(project, "recipe")) {
+    const minutes = Number(recipe.prepMinutes || 0) + Number(recipe.cookMinutes || 0);
+    return { stars: rated(recipe), facts: [...votes(recipe), ...(minutes ? [t("{count} min", { count: minutes })] : []), ...(recipe.calories.trim() ? [t("{count} calories", { count: recipe.calories.trim() })] : [])] };
+  }
+  if (sound(project, "event")) return { stars: null, facts: [day(event.startDate, lang), event.placeName || event.city].filter(Boolean) };
+  return { stars: null, facts: [] };
+}
+
+/** The names of a breadcrumb trail, which stand in for the parts of the address. */
+const crumbsOf = (project: Project): string[] | null => (sound(project, "breadcrumbs") ? project.schema.breadcrumbs.items.slice(0, -1).map(({ name }) => name.trim()).filter(Boolean) : null);
+
 /** The lines of a description: first cut where a search engine cuts it, then set line by line. */
 function paragraph(text: string, width: number, wide: number): Cut {
   const cut = cutAtWord(text, type.description, width);
   return { ...cut, lines: cutAtLines(cut.lines[0] ?? "", type.description, wide, 9).lines };
 }
 
-export function readingOf({ meta }: Project): Reading {
+export function readingOf(project: Project, lang = locale()): Reading {
+  const { meta } = project;
   const e = effective(meta);
   const host = displayHost(e.url);
   const large = meta.twitterCard === "summary_large_image";
@@ -49,10 +96,11 @@ export function readingOf({ meta }: Project): Reading {
   return {
     search: {
       site: meta.siteName.trim() || host,
-      trail: host ? [host, ...breadcrumbPath(e.url)] : [],
+      trail: host ? [host, ...(crumbsOf(project) ?? breadcrumbPath(e.url))] : [],
       title: cutAtWord(e.title, sizes.search.title, room.title),
       description: paragraph(e.description, room.description, sizes.search.wide),
       hidden: !meta.robotsIndex,
+      extra: extraOf(project, lang),
     },
     phone: { title: cutAtLines(e.title, sizes.phone.title, sizes.phone.wide, sizes.phone.lines), description: paragraph(e.description, room.phoneDescription, sizes.phone.wide) },
     chat: { host, title: cutAtLines(e.ogTitle, sizes.chat.title, wide(sizes.chat), sizes.chat.lines, "bold"), description: cutAtLines(e.ogDescription, sizes.chat.text, wide(sizes.chat), sizes.chat.lines), large },

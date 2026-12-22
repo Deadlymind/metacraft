@@ -22,5 +22,5 @@ export function Painted({ design, words, logo = null, label, className }: { desi
       current = false;
     };
   }, [design, words, logo]);
-  return <canvas ref={canvas} className={className ? `painted ${className}` : "painted"} width={1200} height={630} role="img" aria-label={label} style={{ background: design.color1 }} />;
+  return <canvas ref={canvas} className={className ? `painted ${className}` : "painted"} width={1200} height={630} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} style={{ background: design.color1 }} />;
 }

@@ -3,34 +3,31 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
-import { EssayDesk } from "@/components/essay/essay";
+import { EssayDesk, markedSample } from "@/components/essay/essay";
 import { Ledger } from "@/components/pages/ledger";
 import { withMeta } from "@/lib/meta/edit";
-import { buildPreset, localizedProject, sampleId } from "@/lib/meta/presets";
-import type { Project } from "@/lib/meta/types";
-import { displayHost } from "@/lib/meta/url";
-import { checkPages, readSheet, rowsFrom, samplePages } from "@/lib/pages/table";
+import { localizedProject } from "@/lib/meta/presets";
+import { checkPages } from "@/lib/pages/table";
+import { wordsFor } from "@/lib/picture/words";
+import { baseOf, firstList, type PageList } from "@/state/pages";
 import { openPicture } from "@/state/picture";
 import { useLocale } from "@/use-locale";
 import { Maker } from "./maker";
 import { firstPage, type Page, Stage } from "./stage";
 
-const sample = rowsFrom(readSheet(samplePages)).rows;
-
-/** The title as a picture would carry it, without the name of the site at its end. */
-function wordsOf(project: Project) {
-  const { title, siteName, canonical } = project.meta;
-  const [first] = title.split(/\s+[|–—]\s+/);
-  return { title: (first || title).trim(), subtitle: "", label: siteName.trim() || displayHost(canonical) };
-}
+const linesOf = ({ rows, site }: PageList) => {
+  const reports = checkPages(rows, baseOf(site));
+  return rows.map((row, index) => ({ row, report: reports[index], number: index + 1 }));
+};
 
 export function Home() {
   const lang = useLocale();
   const [page, setPage] = useState<Page>(firstPage);
+  const [desk, setDesk] = useState(markedSample);
   const project = useMemo(() => localizedProject(page.project, lang), [page.project, lang]);
-  const words = useMemo(() => wordsOf(project), [project]);
+  const words = useMemo(() => wordsFor(project), [project]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the sentences are in the language of the visitor
-  const reports = useMemo(() => checkPages(sample, buildPreset(sampleId) as Project), [lang]);
+  const lines = useMemo(() => linesOf(firstList), [lang]);
   return (
     <main id="content">
       <Stage page={page} onPage={setPage} />
@@ -40,7 +37,7 @@ export function Home() {
           <h2>Any head, marked line by line</h2>
           <p>Here is a page that somebody published in a hurry. Paste yours to see what a search engine stumbles over, and why.</p>
         </div>
-        <EssayDesk />
+        <EssayDesk state={desk} onState={setDesk} />
       </section>
 
       <section className="part part-maker">
@@ -69,7 +66,7 @@ export function Home() {
             Check many pages
           </Link>
         </div>
-        <Ledger rows={sample} reports={reports} />
+        <Ledger lines={lines} />
       </section>
     </main>
   );

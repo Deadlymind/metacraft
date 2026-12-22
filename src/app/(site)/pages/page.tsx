@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ManyPages } from "@/components/pages/many";
 import "@/styles/readers.css";
+import "@/styles/form.css";
+import "@/styles/work.css";
 import "@/styles/ledger.css";
 
 export const metadata: Metadata = {

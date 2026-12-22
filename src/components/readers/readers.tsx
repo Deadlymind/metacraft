@@ -44,6 +44,24 @@ function Frame({ picture, square }: { picture: Picture; square?: boolean }) {
   );
 }
 
+/** What structured data may add below a result. */
+function Extras({ reading }: { reading: Reading }) {
+  const { stars, facts } = reading.search.extra;
+  if (stars === null && !facts.length) return null;
+  return (
+    <span className="result-extra" translate="no">
+      {stars === null ? null : (
+        <span className="stars" aria-hidden="true" style={{ "--stars": Math.max(0, Math.min(5, stars)) } as CSSProperties}>
+          ★★★★★
+        </span>
+      )}
+      {facts.map((fact) => (
+        <span key={fact}>{fact}</span>
+      ))}
+    </span>
+  );
+}
+
 /** What somebody may have typed to find the page: its first words. */
 const query = (title: string): string => oneLine(title.split(/[|–—:]/)[0]).split(" ").slice(0, 5).join(" ").toLocaleLowerCase();
 
@@ -75,6 +93,7 @@ export function SearchResult({ reading, colour, on }: Props & { on?: "computer" 
           {face}
           <Lines className="result-title" part="title" lines={search.title.lines} empty={t("No title")} />
           <Lines className="result-text" part="description" lines={search.description.lines} empty={t("The search engine picks a sentence from the page.")} />
+          <Extras reading={reading} />
         </span>
       )}
       {on === "computer" ? null : (
@@ -82,6 +101,7 @@ export function SearchResult({ reading, colour, on }: Props & { on?: "computer" 
           {face}
           <Lines className="result-title" part="title" lines={phone.title.lines} empty={t("No title")} />
           <Lines className="result-text" part="description" lines={phone.description.lines} empty={t("The search engine picks a sentence from the page.")} />
+          <Extras reading={reading} />
         </span>
       )}
     </div>

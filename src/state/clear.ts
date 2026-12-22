@@ -1,9 +1,10 @@
 import { asideOf, removeKeys } from "@/kit";
-import { clearProjects } from "@/lib/meta/storage";
+import { clearProjects, loadProjects } from "@/lib/meta/storage";
+import { extrasOf, kept } from "./keys";
 
-/** Everything this app keeps: both drafts with their spare copies, the page on its way to the generator and the projects. */
+/** Deletes everything this app keeps of somebody's pages, also what the first version left behind. Preferences stay. */
 export async function clearSavedWork(): Promise<void> {
+  const projects = loadProjects().map(({ id }) => extrasOf(id));
   clearProjects();
-  const drafts = ["draft:generator", "draft:pages"];
-  await removeKeys([...drafts, ...drafts.map(asideOf), "handover"]);
+  await removeKeys([...Object.values(kept), asideOf(kept.page), asideOf(kept.pages), ...projects]);
 }

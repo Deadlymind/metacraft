@@ -131,38 +131,7 @@
   font-size: 16px;
   text-align: start;
 }
-.line-title :is(textarea, .grow::after) {
-  color: var(--link);
-  font: 600 25px/1.18 var(--head);
-  letter-spacing: -0.015em;
-}
-.line-picture {
-  padding-top: 0;
-}
-.line-picture > label {
-  margin-top: 8px;
-}
-.grow {
-  display: grid;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.grow::after {
-  content: attr(data-value) " ";
-  visibility: hidden;
-  white-space: pre-wrap;
-}
-.grow > textarea {
-  resize: none;
-  overflow: hidden;
-}
-.grow > textarea,
-.grow::after {
-  grid-area: 1 / 1;
-  font: inherit;
-  overflow-wrap: anywhere;
-}
-.sheet-picture {
+.line-title .sheet-picture {
   position: relative;
   display: block;
   width: calc(100% + 36px);
@@ -197,12 +166,6 @@
 }
 .sheet-back {
   margin: 8px 18px 10px;
-}
-.stage-note {
-  max-width: 62ch;
-  color: var(--soft);
-  font-size: 15px;
-  line-height: 1.45;
 }
 
 @media (min-width: 680px) {
@@ -276,6 +239,6 @@
   }
   .intro h1 {
     max-width: 6.4em;
-    font-size: clamp(56px, 5.6vw, 92px);
+    font-size: clamp(56px, 6.8vw, 116px);
   }
 }

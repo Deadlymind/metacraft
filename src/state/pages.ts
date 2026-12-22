@@ -1,0 +1,25 @@
+// The list of pages that is open in the table, and how it comes back from a draft.
+import { withMeta } from "@/lib/meta/edit";
+import { localeFor } from "@/lib/meta/audit";
+import { emptyProject, type Project } from "@/lib/meta/types";
+import { type Column, columns, mostPages, type PageRow, readSheet, rowsFrom, samplePages } from "@/lib/pages/table";
+
+/** What all pages have in common. */
+export type SiteSettings = { address: string; name: string; lang: string };
+export type PageList = { rows: PageRow[]; next: number; site: SiteSettings };
+
+export const firstList: PageList = { ...rowsFrom(readSheet(samplePages)), site: { address: "https://umbrellas.example.com", name: "Museum of Lost Umbrellas", lang: "en" } };
+
+/** The settings as a page of its own, so that every export is written by the same code as in the generator. */
+export const baseOf = ({ address, name, lang }: SiteSettings): Project => withMeta(emptyProject(), { canonical: address.trim(), siteName: name, lang: lang.trim() || "en", locale: localeFor(lang) });
+
+export function coerceList(value: unknown): PageList {
+  const raw = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof PageList, unknown>>;
+  const word = (one: unknown) => (typeof one === "string" ? one : "");
+  const rows = (Array.isArray(raw.rows) ? raw.rows : [])
+    .filter((one): one is Record<string, unknown> => Boolean(one) && typeof one === "object")
+    .slice(0, mostPages)
+    .map((one, index) => ({ id: index + 1, ...(Object.fromEntries(columns.map(({ id }) => [id, word(one[id])])) as Record<Column, string>) }));
+  const site = (raw.site && typeof raw.site === "object" ? raw.site : {}) as Record<string, unknown>;
+  return { rows, next: rows.length + 1, site: { address: word(site.address), name: word(site.name), lang: word(site.lang) || "en" } };
+}

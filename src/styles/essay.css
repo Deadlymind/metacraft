@@ -208,7 +208,19 @@
     grid-column: 1 / -1;
   }
 }
+.essay-more {
+  display: none;
+}
 @media (max-width: 760px) {
+  /* Long on a phone, so the rest waits until somebody asks for it. */
+  .essay:not([data-open]) .essay-lines > li:nth-child(n + 13) {
+    display: none;
+  }
+  .essay:not([data-open]) .essay-more {
+    display: flex;
+    margin: 4px 0 0;
+    padding-inline-start: 48px;
+  }
   .essay-lines > li {
     grid-template-columns: 38px minmax(0, 1fr);
   }
@@ -315,7 +327,7 @@
 }
 
 /* The page of its own */
-.check {
+.check-page {
   width: 100%;
   padding: 26px var(--side) 80px;
 }
@@ -323,7 +335,7 @@
   max-width: 1360px;
   margin: 0 auto 26px;
 }
-.check h1 {
+.check-page h1 {
   font-size: clamp(36px, 4.6vw, 60px);
   letter-spacing: -0.03em;
 }

@@ -199,6 +199,21 @@
   font-size: calc(14 * var(--u));
   line-height: 1.5;
 }
+.result-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(14 * var(--u));
+  margin-top: calc(6 * var(--u));
+  color: var(--d-soft);
+  font-size: calc(13 * var(--u));
+}
+.stars {
+  background: linear-gradient(90deg, #c77700 calc(var(--stars) * 20%), var(--d-line) 0);
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 1px;
+}
 .result[data-hidden] .result-body {
   opacity: 0.45;
   text-decoration: line-through;
@@ -472,4 +487,11 @@
 }
 .voice :focus-visible {
   outline-color: #ffffff;
+}
+
+.stage-note {
+  max-width: 62ch;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.45;
 }

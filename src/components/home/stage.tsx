@@ -1,7 +1,7 @@
 "use client";
 import { ImageUp, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
 import { Grow } from "@/components/form/fields";
@@ -38,7 +38,7 @@ function layThreads(stage: HTMLElement): { threads: Thread[]; width: number; hei
   };
   const right = getComputedStyle(stage).direction === "rtl";
   const plans = (Object.keys(reads) as ReaderId[]).flatMap((reader) => {
-    const element = stage.querySelector(`[data-reader="${reader}"]`);
+    const element = stage.querySelector(`.reader[data-reader="${reader}"]`);
     const box = element?.querySelector("[data-box]")?.getBoundingClientRect();
     if (!element || !box) return [];
     return reads[reader].flatMap(([strand, part]) => {
@@ -90,7 +90,7 @@ export function Stage({ page, onPage }: { page: Page; onPage: (page: Page) => vo
   const [beat, setBeat] = useState<{ strand: Strand; count: number } | null>(null);
   const [laid, setLaid] = useState<ReturnType<typeof layThreads>>({ threads: [], width: 0, height: 0 });
   const project = useMemo(() => localizedProject(page.project, lang), [page.project, lang]);
-  const reading = useMemo(() => readingOf(project), [project]);
+  const reading = useMemo(() => readingOf(project, lang), [project, lang]);
   const remark = useMemo(() => remarks(reading), [reading]);
   const url = useFileUrl(page.picture?.file ?? null);
   const { meta } = project;
@@ -208,7 +208,7 @@ export function Stage({ page, onPage }: { page: Page; onPage: (page: Page) => vo
       {readers.map(({ id, name }) => (
         <Reader key={id} id={id} name={name} reading={reading} picture={shown} colour={meta.themeColor} remark={remark[id]} second={id === "search" ? remark.phone : undefined} pressed={only === id} onPress={() => setOnly((now) => (now === id ? null : id))} />
       ))}
-      <p className="stage-note" style={{ "--row": 9 } as CSSProperties}>
+      <p className="stage-note">
         Drawings, not screenshots. Every app has its own letters and changes them when it likes, so treat the cuts as close estimates.
       </p>
     </div>

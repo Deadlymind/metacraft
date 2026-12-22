@@ -27,8 +27,10 @@ const Remark = ({ mark }: { mark: Mark }) => (
 /** The head on ruled paper with the marks of a teacher. */
 export function EssaySheet({ essay }: { essay: Essay }) {
   const rows = useMemo(() => sheetOf(essay), [essay]);
+  const [open, setOpen] = useState(false);
+  const count = rows.length + essay.gaps.length;
   return (
-    <div className="essay" translate="no">
+    <div className="essay" translate="no" data-open={open || count < 24 || undefined}>
       <ol className="essay-lines">
         {rows.map((row) =>
           "skipped" in row ? (
@@ -74,6 +76,9 @@ export function EssaySheet({ essay }: { essay: Essay }) {
           </li>
         ))}
       </ol>
+      <button type="button" className="act essay-more" onClick={() => setOpen(true)}>
+        {plural(count, "Show all {count} lines", "Show all {count} lines")}
+      </button>
     </div>
   );
 }
@@ -98,41 +103,31 @@ export function Grade({ essay }: { essay: Essay }) {
   );
 }
 
+export type DeskState = { text: string; writing: boolean };
+export const markedSample: DeskState = { text: flawedHead, writing: false };
+export const emptyDesk: DeskState = { text: "", writing: true };
+/** Text for the desk out of a file. */
+export const readDesk = async (file: File): Promise<DeskState> => ({ text: textOf(await file.arrayBuffer()).slice(0, mostLetters), writing: false });
+
 /** Paste a head, get it back corrected. */
-export function EssayDesk({ files = false, start = "marked" }: { files?: boolean; start?: "marked" | "text" }) {
+export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState; onState: (next: DeskState) => void; onPick?: () => void; onLoad?: (html: string) => void }) {
   useLocale();
   const router = useRouter();
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState(start === "text" ? "" : flawedHead);
-  const [writing, setWriting] = useState(start === "text");
+  const { text, writing } = state;
   const later = useDeferredValue(text);
   const essay = useMemo(() => gradeEssay(later), [later]);
   const readable = useMemo(() => hasTags(readHead(later)), [later]);
-  const intake = useIntake({
-    enabled: files,
-    accept: ".html,.htm,.xhtml,.txt,text/html,text/plain",
-    dropText: t("Drop the HTML file of a page"),
-    onFiles: ([file]) => {
-      file.arrayBuffer().then(
-        (bytes) => {
-          setText(textOf(bytes).slice(0, mostLetters));
-          setWriting(false);
-        },
-        () => toast.error(t("The file could not be read.")),
-      );
-    },
-  });
-  const load = () => {
-    const { project, notes } = fromHead(essay.head);
-    hand({ project: later === flawedHead ? exampleProject(project) : project, picture: null, before: later });
-    router.push("/generator/");
-    if (notes.length) toast.info(t("Taken over, with {count} remarks. They are under “Compare”.", { count: notes.length }));
-  };
   const sample = later === flawedHead;
+  const load = () => {
+    if (onLoad) return onLoad(text);
+    const { project } = fromHead(readHead(text));
+    hand({ project: sample ? exampleProject(project) : project, picture: null, before: text });
+    router.push("/generator/");
+  };
   return (
     <div className="desk">
-      {intake.field}
       {writing ? (
         <div className="desk-write">
           <label htmlFor={id}>The head of your page, or the whole page</label>
@@ -145,7 +140,7 @@ export function EssayDesk({ files = false, start = "marked" }: { files?: boolean
             autoComplete="off"
             value={text}
             maxLength={mostLetters}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => onState({ text: event.target.value, writing: true })}
             placeholder={'<head>\n  <title>…</title>\n  <meta name="description" content="…">\n</head>'}
           />
           <p className="desk-tip">Open the page, show its source with Ctrl+U, select everything and copy it. Nothing in it is run or loaded.</p>
@@ -160,43 +155,41 @@ export function EssayDesk({ files = false, start = "marked" }: { files?: boolean
           <Grade essay={essay} />
         )}
         <div className="desk-acts">
+          <button type="button" className={onLoad ? "btn main" : "btn"} disabled={!readable} onClick={load}>
+            Load these tags into the form
+          </button>
           {writing ? (
-            <button type="button" className="btn" disabled={!readable} onClick={() => setWriting(false)}>
-              <Pencil size={18} aria-hidden="true" />
+            <button type="button" className="act" disabled={!readable} onClick={() => onState({ text, writing: false })}>
+              <Pencil size={17} aria-hidden="true" />
               Show the marks
             </button>
           ) : (
             <button
               type="button"
-              className="btn"
+              className="act"
               onClick={() => {
-                if (sample) setText("");
-                setWriting(true);
+                onState({ text: sample ? "" : text, writing: true });
                 requestAnimationFrame(() => area.current?.focus());
               }}
             >
-              <ClipboardPaste size={18} aria-hidden="true" />
+              <ClipboardPaste size={17} aria-hidden="true" />
               {sample ? "Mark your own page" : "Change the text"}
             </button>
           )}
-          {files ? (
-            <button type="button" className="act" onClick={intake.pick}>
+          {onPick ? (
+            <button type="button" className="act" onClick={onPick}>
               <FileUp size={17} aria-hidden="true" />
               Open an HTML file
             </button>
           ) : null}
-          <button type="button" className="act" disabled={!readable} onClick={load}>
-            Load these tags into the form
-          </button>
-          {sample || !writing ? null : (
+          {sample ? null : (
             <button
               type="button"
               className="act"
               onClick={() => {
-                const before = text;
-                setText(flawedHead);
-                setWriting(false);
-                if (before.trim()) toast.success(t("The sample is back."), { action: { label: "Undo", onClick: () => (setText(before), setWriting(true)) } });
+                const before = state;
+                onState(markedSample);
+                if (before.text.trim()) toast.success(t("The sample is back."), { action: { label: "Undo", onClick: () => onState(before) } });
               }}
             >
               Use a sample with mistakes
@@ -206,5 +199,23 @@ export function EssayDesk({ files = false, start = "marked" }: { files?: boolean
         <p className="desk-note">The points are ours, weighted by how much each tag matters. No search engine gives marks.</p>
       </div>
     </div>
+  );
+}
+
+/** The desk on a page of its own, which also takes files. */
+export function CheckDesk() {
+  const [state, setState] = useState<DeskState>(markedSample);
+  const intake = useIntake({
+    accept: ".html,.htm,.xhtml,.txt,text/html,text/plain",
+    dropText: t("Drop the HTML file of a page"),
+    onFiles: ([file]) => {
+      readDesk(file).then(setState, () => toast.error(t("The file could not be read.")));
+    },
+  });
+  return (
+    <>
+      {intake.field}
+      <EssayDesk state={state} onState={setState} onPick={intake.pick} />
+    </>
   );
 }
