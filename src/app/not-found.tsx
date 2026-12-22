@@ -1,37 +1,36 @@
-import { LanguageMenu } from "./language";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { LogoMark } from "@/components/site/logo";
-import { toolPath } from "@/lib/site";
+import { Footer } from "@/components/site/footer";
+import { Header } from "@/components/site/header";
+import { site } from "@/lib/site";
+import "@/styles/words.css";
 
-export const metadata = {
-  title: { absolute: "Page not found · MetaCraft" },
+export const metadata: Metadata = {
+  title: { absolute: `Page not found | ${site.name}` },
   robots: { index: false },
 };
+
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-24 text-center">
-      <LogoMark className="size-10" />
-      <div>
-        <p className="text-sm font-medium text-brand">404</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          This page could not be found
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          The link may be broken, or the page may have moved.
+    <>
+      <Header />
+      <main id="content" className="words lost">
+        <h1>This page could not be found</h1>
+        <p>The thread ends here. The link may be broken, or the page may have moved.</p>
+        <svg className="lost-thread" viewBox="0 0 720 150" aria-hidden="true">
+          <path d="M0 24h210c90 0 60 86 130 86 58 0 66-66 22-66-50 0-42 88 34 88 60 0 74-52 128-52" />
+          <path d="m524 80 20-9M524 80l22 2M524 80l17 13" className="lost-end" />
+        </svg>
+        <p className="lost-links">
+          <Link className="btn main" href="/generator/">
+            Open the generator
+          </Link>
+          <Link className="btn" href="/">
+            Home
+          </Link>
         </p>
-      </div>
-      <div className="flex gap-3">
-        <Button asChild variant="outline">
-          <Link href="/">Home</Link>
-        </Button>
-        <Button asChild>
-          <Link href={toolPath}>Open the generator</Link>
-        </Button>
-      </div>
-      <div className="ld-missing">
-        <LanguageMenu />
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }

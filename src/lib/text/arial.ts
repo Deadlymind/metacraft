@@ -1,0 +1,111 @@
+// Advance widths of Arial, read once out of the font: 2048 units are one em.
+// Search results are set in this type. With the numbers in the code, a title measures the same on
+// every device, also on phones that have no Arial, while the page is built and in the tests.
+
+/** First and last character of each stretch the tables cover, both included. */
+const stretches: readonly (readonly [number, number])[] = [
+  [0x20, 0x7e],
+  [0xa0, 0x24f],
+  [0x370, 0x3ff],
+  [0x400, 0x4ff],
+  [0x1e00, 0x1eff],
+  [0x2010, 0x2044],
+  [0x20a0, 0x20bf],
+  [0x2116, 0x2126],
+  [0x2190, 0x2195],
+];
+const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+// Two digits a character, in the order of the stretches. 0 means the font has no such character.
+const regular =
+  "I5I5LXRzRzcdVWGHKqKqMdSsI5KqI5I5RzRzRzRzRzRzRzRzRzRzI5I5SsSsSsRzgfVWVWXHXHVWTjY5XHI5QAVWRzaqXHY5VWY5XHVWTjXHVWeNVWVWTjI5I5I5PBRzKqRzRzQARzRzI5RzRzHHHH" +
+  "QAHHaqRzRzRzRzKqQAI5RzQAXHQAQAQAKsIUKsSsI5KqRzRzRzRzIURzKqXlL2RzSsKqXlRrMzRkKqKqKqScRMKqKqKqLsRzasasasTjVWVWVWVWVWVWgAXHVWVWVWVWI5I5I5I5XHXHY5Y5Y5Y5Y5" +
+  "SsY5XHXHXHXHVWVWTjRzRzRzRzRzRzcdQARzRzRzRzI5I5I5I5RzRzRzRzRzRzRzRkTjRzRzRzRzQARzQAVWRzVWRzVWRzXHQAXHQAXHQAXHQAXHTrXHRzVWRzVWRzVWRzVWRzVWRzY5RzY5RzY5Rz" +
+  "Y5RzXHRzXHRzI5I5I5I5I5I5I5HHI5I5XhONQAHHVWQAQARzHHRzHHRzJVRzKsRzHHXHRzXHRzXHRzTVXJRzY5RzY5RzY5RzgAeNXHKqXHKqXHKqVWQAVWQAVWQAVWQATjI5TjMATjI5XHRzXHRzXH" +
+  "RzXHRzXHRzXHRzeNXHVWQAVWTjQATjQATjQAHHRzYRVARzVARzXHXHQAXHZ6VARzR0VWYFTVTjRzY5T+cMHHI5VWQAHHQAcgXHRzY5bcU/byVXYJRzVWVWQATyMLI5TjI5TjbVVbX7XHYuQATjQATj" +
+  "TjRcRcRzRzOrPlRzIUNOSsI5qqnHhkh/aqOcnHeOYrVWRzI5HHY5RzXHRzXHRzXHRzXHRzXHRzRzVWRzVWRzgAcdY5RzY5RzVWQAY5RzY5RzTjRcHHqqnHhkY5RzhGTyXHRzVWRzgAcdY5TjVWRzVW" +
+  "RzVWRzVWRzI5I5I5I5Y5RzY5RzXHKqXHKqXHRzXHRzVWQATjI5RcN+XHRzWmV0TWSGTjQAVWRzVWRzY5RzY5RzY5RzY5RzVWQALLV6LwHHcYcYVWXHQARzTjQAQASlOgVWXHVYVWRzQAHHXmRzXHKq" +
+  "VWQASePNTjOqKqKqXASsAAAAKqQAQAQAI5QAAAAAAAAAKqKqVXI5ZGa0MSAAYyAAbYYFHHVWVWRoVYVWTjXHY5I5VWVYaqXHUzY5XHVWAATyTjVWZiVWavX7I5VWSgORRzHHRgSgSaQAR0OROHRzRz" +
+  "HHQAQAScQAOVRzWFSNPbTwMpRgUwQzW0Y/HHRgRzRgY/VWSaRgYueqYuR7Y/TPY5RzXHQATjM7T/Q8YNSdcgaqVlRzVkQAVWVWTgTFXlRuO2NHTPSVQAHHY5OJOJVWRzXHaqWASNXHXHXHVWVXbrRV" +
+  "XAVWI5I5QAh1gVbVSpXAUVXAVWVAVWRVVrVWdjTVXAXASpVAaqXHY5XAVWXHTjUVYVVWXrVVdVeAZVcVVAXAgVXHRzSVRALrSrRzVaOrR4R4OASrWARrRzRVRzQAOqQAaVQASVQrZraVUAXAQrQVYA" +
+  "RVRzRzRzLrQVQAHHI5HHdAaARzOAR4QARrq0T+Y5TneZW1VYQAcuWQahV7htbwTVOrZfWCY5RzZtUMZtUMiYcsaqTmmHbQq0T+XHQAQHAAAAAAAAAAAAAAXAR4VAQrVWRzPpNKRVLrVdRkdjVaTVOr" +
+  "SpOASpOASpOAXvRJXHRrcJUvkYb2YGQrXHQATjOqRzQARzQAVWQAdnWHVVQrVVQrVVRzbkVUbkVUI5djVaVXRoVASrXHRrXHRrVVQraqWAHHVWRzVWRzgAcdVWRzYFRzYFRzdjVaTVOrTVRcXAR4XA" +
+  "R4Y5RzY5RzY5RzXAQVUVQAUVQAUVQAVVQrRVLrcVXARVLrVWQAVWQAVWRzVWRzVWRzVWRzXHQAXHRzXHRzXHRzXHRzXHRzVWRzVWRzVWRzVWRzVWRzTjI5Y5RzXHRzXHRzXHRzXHRzXHRzI5HHI5I5" +
+  "VWQAVWQAVWQARzHHRzHHRzHHRzHHaqaqaqaqaqaqXHRzXHRzXHRzXHRzY5RzY5RzY5RzY5RzVWRzVWRzXHKqXHKqXHKqXHKqVWQAVWQAVWQAVWQAVWQATjI5TjI5TjI5TjI5XHRzXHRzXHRzXHRzXH" +
+  "RzVWQAVWQAeNXHeNXHeNXHeNXHeNXHVWQAVWQAVWQATjQATjQATjQARzI5XHQARzHHI5I5WfR0VWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRzVWRz" +
+  "VWRzI5HHI5HHY5RzY5RzY5RzY5RzY5RzY5RzY5RzbcU/bcU/bcU/bcU/bcU/XHRzXHRzbVVbbVVbbVVbbVVbbVVbVWQAVWQAVWQAVWQAYiMvS6R0VZSbAAAARzRzgAgANORrHHHHHHHHKqKqKqKqRz" +
+  "RzLNAAAAAAgAAAAAAAAAAAAAAAAAGagAAAGALVLVAAAAAAAAKqKqAAQARzKqAAAAAAAAAAFWRzXHXHRzRzaqXHjAlQeNaGQbRzVWTjgAQrVWY5VWRzXHRzVWTjRzRzajZKRzZbVWiVXlAAAAAAAAAA" +
+  "AAAAAAAAAAgAAAAAAAYlgAQAgAQAgAQA";
+const bold =
+  "I5KqPLRzRzcdXHHnKqKqMdSsI5KqI5I5RzRzRzRzRzRzRzRzRzRzKqKqSsSsSsTjfNXHXHXHXHVWTjY5XHI5RzXHTjaqXHY5VWY5XHVWTjXHVWeNVWVWTjKqI5KqSsRzKqRzTjRzTjRzKqTjTjI5I5" +
+  "RzI5cdTjTjTjTjMdRzKqTjRzY5RzRzQAMdI9MdSsI5KqRzRzRzRzI9RzKqXlL2RzSsKqXlRrMzRkKqKqKqScRzKqKqKqLsRzasasasTjXHXHXHXHXHXHgAXHVWVWVWVWI5I5I5I5XHXHY5Y5Y5Y5Y5" +
+  "SsY5XHXHXHXHVWVWTjRzRzRzRzRzRzcdRzRzRzRzRzI5I5I5I5TjTjTjTjTjTjTjRkTjTjTjTjTjRzTjRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHXAXHTjVWRzVWRzVWRzVWRzVWRzY5TjY5TjY5Tj" +
+  "Y5TjXHTjXHTjI5I5I5I5I5I5I5I5I5I5ZHRzRzI5XHRzRzTjI5TjI5TjMVTjPVTjI5XHTjXHTjXHTjWrXJTjY5TjY5TjY5TjgAeNXHMdXHMdXHMdVWRzVWRzVWRzVWRzTjKqTjPVTjKqXHTjXHTjXH" +
+  "TjXHTjXHTjXHTjeNY5VWRzVWTjQATjQATjQAI5TjaxXATjXATjXHXHRzXHazXATjTaVWXPUDTjRzY5UYdyI5I5XHRzI5RzfvXHTjY5bTWwcYXzZBTjVWVWRzTNLhKqTjKqTjajXLZqXHYpRzTjQATj" +
+  "TjQ2Q2RzRzP6SiTjI9P7StKqqqnHjjlWccRyo6gAccXHRzI5I5Y5TjXHTjXHTjXHTjXHTjXHTjRzXHRzXHRzgAcdY5TjY5TjXHRzY5TjY5TjTjQ2I5qqnHjjY5TjhDVSXHTjXHRzgAcdY5TjXHRzXH" +
+  "RzVWRzVWRzI5I5I5I5Y5TjY5TjXHMdXHMdXHTjXHTjVWRzTjKqSeQpXHTjWfazUMUMTjQAXHRzVWRzY5TjY5TjY5TjY5TjVWRzP+arQMI5ehehXHXHRzTjTjRzQAUpPfXHXHVWVWRzRzI5YzTjXHMd" +
+  "VWRzRUOzTjSuKqKqXAUTAAAAKqRzRzRzKqRzAAAAAAAAKqO4XHKqbTc/PKAAaZAAdra0I5XHXHTPXAVWTjXHY5I5XHVWaqXHUmY5XHVWAATNTjVWaRVWZ5ZqI5VWTrOcTjI5SoTrTiRzTaPMOvTjRT" +
+  "I5R2RzTlRzOQTjYgTzQpV5OSSoW5SbYHbCI5SoTjSobCXHTiSoYpgCYpX/bCVpY5TjXHRzTjOeYDQ8ZvTifvcdWfTjWfTXVWVWUkTUXhSgQOOEVpTxRzI5Y5PUPUVWTjXHaqXrTzXHXHXHVWVacVSJ" +
+  "WxVWI5I1RzjAiAcATiXAT6XAXHXAXHSJWzVWc7UDXAXATiWdaqXHY5XAVWXHTjT6bUVWXYWfgKgnb1fVXAWxhAXARzTxTrNVUURzWsP6TrTrQBUVXrTVTjTVTjRzPrRzcARzTrSlarbAXVbVTrRrbV" +
+  "SrRzRzTjNVRrRzI5JAI5fAdATjQBTrRzTVo9Y6b0WffOZeVWRzdoZnZ5YHiefYUDP6Z5YHY5TjaFUsaFUsj2fLaEUao9c1o9Y6XHRzSsAAAAAAAAAAAAAAXATrXATrVWTjPlOTSJNVWfTJc7WsUDP6" +
+  "TiQBTiQBTiQBYXT8XHTVcJW2kCdfXHSfXHRzTjPrRzRzRzRzVWRzbSWDWfSlWfSlWfTjbaVtbaVtI5c7WsWdTIWdUVXHTVXHTVWfSlaqXrI5XHRzXHRzgAcdVWRzXPRzXPRzc7WsUDP6UDQ2XATrXA" +
+  "TrY5TjY5TjY5TjWxRrT6RzT6RzT6RzWfSlSJNVfVbVSJNVVWRzVWRzXHRzXHTjXHTjXHTjXHRzXHTjXHTjXHTjXHTjXHTjVWRzVWRzVWRzVWRzVWRzTjKqY5TjXHTjXHTjXHTjXHTjXHTjI5I5I5I5" +
+  "XHRzXHRzXHRzTjI5TjI5TjI5TjI5aqcdaqcdaqcdXHTjXHTjXHTjXHTjY5TjY5TjY5TjY5TjVWTjVWTjXHMdXHMdXHMdXHMdVWRzVWRzVWRzVWRzVWRzTjKqTjKqTjKqTjKqXHTjXHTjXHTjXHTjXH" +
+  "TjVWRzVWRzeNY5eNY5eNY5eNY5eNY5VWRzVWRzVWRzTjQATjQATjQATjKqY5RzRzI5KqKqW5TaXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzXHRzVWRzVWRzVWRzVWRzVWRzVWRzVWRz" +
+  "VWRzI5I5I5I5Y5TjY5TjY5TjY5TjY5TjY5TjY5TjbTWwbTWwbTWwbTWwbTWwXHTjXHTjajXLajXLajXLajXLajXLVWRzVWRzVWRzVWRza5QaUUTaWjU4AAAARzRzgAgAP7RrI5I5I5I5QAQAQAQARz" +
+  "RzLNAAAAAAgAAAAAAAAAAAAAAAAAGagAAAHrPVPVAAAAAAAAKqKqAATVTjKqAAAAAAAAAAFWRzXHXHRzRzcdXHjAnNeNaLQbRzXHTjiwRzVWY5XHVWXHR2VWTjRzTDdnc4RzaXXHjrXlAAAAAAAAAA" +
+  "AAAAAAAAAAgAAAAAAAYlgAQAgAQAgAQA";
+
+// Pairs that stand closer together than their widths say, such as "Yo".
+const closer: Record<"regular" | "bold", readonly (readonly [number, string])[]> = {
+  regular: [
+    [-264, "P,P.Y,Y."],
+    [-227, "F,F.T,T.T:T;TaTcTeToTs"],
+    [-188, "V,V.Y-YeYoYq"],
+    [-152, "11ATAVAYA’LTLVLWLYPATAVAVaYAYaYpv,v.y,y."],
+    [-133, "Y;"],
+    [-113, " AA FAL’T-TwTyV-VeVoW,W.Y:YuYvr,r.w,w."],
+    [-76, "AWL LyTiTrTuV:V;VrVuVyWAWaYi’ "],
+    [-37, " T YAvAwAyP RTRVRWRYT TOViW-W:W;WeWoWrWuY ff‘‘’s’’"],
+    [-18, "Wy"],
+    [37, "f’"],
+    [76, "r’"],
+  ],
+  bold: [
+    [-264, "P,P."],
+    [-227, "F,F.T,T.T:T;Y,Y."],
+    [-188, "AYLYV,V.YA"],
+    [-152, "ATAVLTLVPATATaTcTeToTsTuTwTyVAVoY:Y;YoYqv,v.y,y."],
+    [-113, "11AWA’FALWL’T-TrV-V:V;VaVeVrW,W.WAY-YaYeYpYuYvr,r.’ "],
+    [-76, " AA AvAyLyRYVuVyWaYiw,w.‘‘’s’’"],
+    [-41, "W-"],
+    [-37, " YAwL P RVRWTOTiViW:W;WeWoWrWuWyY "],
+    [-18, "Wi"],
+    [37, "f’"],
+    [76, "r’"],
+  ],
+};
+
+export type Weight = "regular" | "bold";
+
+const tables: Record<Weight, string> = { regular, bold };
+const starts = stretches.map((_, index) => stretches.slice(0, index).reduce((sum, [from, to]) => sum + to - from + 1, 0));
+
+/** Width of one character in units of 1/2048 em, or 0 when Arial does not have it. */
+export function advance(code: number, weight: Weight): number {
+  const index = stretches.findIndex(([from, to]) => code >= from && code <= to);
+  if (index < 0) return 0;
+  const at = 2 * (starts[index] + code - stretches[index][0]);
+  return digits.indexOf(tables[weight][at]) * 64 + digits.indexOf(tables[weight][at + 1]);
+}
+
+const pairs = Object.fromEntries(
+  Object.entries(closer).map(([weight, groups]) => {
+    const map = new Map<string, number>();
+    for (const [units, text] of groups) for (let at = 0; at < text.length; at += 2) map.set(text.slice(at, at + 2), units);
+    return [weight, map];
+  }),
+) as Record<Weight, Map<string, number>>;
+
+/** How much closer two characters stand, as a negative number of units, or 0. */
+export const kerning = (left: string, right: string, weight: Weight): number => pairs[weight].get(left + right) ?? 0;

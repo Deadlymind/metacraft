@@ -1,60 +1,42 @@
-import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
-import { ThemeProvider } from "@/components/site/theme-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { siteConfig } from "@/lib/site";
-import "./globals.css";
+import { Stack_Sans_Headline, Stack_Sans_Text } from "next/font/google";
+import type { ReactNode } from "react";
+import { Providers } from "@/components/site/providers";
+import { Arrive } from "@/kit/Arrive";
+import { site } from "@/lib/site";
+import { LanguageRuntime } from "./language";
+import "@/styles/base.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const display = Space_Grotesk({ variable: "--font-display", subsets: ["latin"] });
+const headline = Stack_Sans_Headline({ variable: "--font-headline", subsets: ["latin", "latin-ext"], display: "swap" });
+const text = Stack_Sans_Text({ variable: "--font-text", subsets: ["latin", "latin-ext"], display: "swap" });
 
-const fullTitle = `${siteConfig.name} — ${siteConfig.tagline}`;
+const card = { url: "/social/en.png", width: 1200, height: 630, alt: "One page in the middle, with threads that lead to a search result, a chat and a feed" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: fullTitle,
-    template: `%s · ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  keywords: siteConfig.keywords,
-  applicationName: siteConfig.name,
+  metadataBase: new URL(site.url),
+  title: { default: site.title, template: `%s | ${site.name}` },
+  description: site.description,
+  applicationName: site.name,
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: siteConfig.name,
-    title: fullTitle,
-    description: siteConfig.description,
-    url: "/",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "MetaCraft — free meta tag, Open Graph and social preview generator" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: fullTitle,
-    description: siteConfig.description,
-    images: ["/og.png"],
-  },
-  robots: { index: true, follow: true },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }, { url: "/icons/192.png", type: "image/png", sizes: "192x192" }], apple: "/icons/apple.png" },
+  openGraph: { type: "website", siteName: site.name, title: site.title, description: site.description, url: "/", images: [card] },
+  twitter: { card: "summary_large_image", title: site.title, description: site.description, images: [{ url: card.url, alt: card.alt }] },
+  robots: { index: true, follow: true, "max-image-preview": "large" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f1f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#14141c" },
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          <Toaster position="bottom-right" richColors closeButton />
-        </ThemeProvider>
+    <html lang="en" suppressHydrationWarning className={`${headline.variable} ${text.variable}`}>
+      <body>
+        <Arrive />
+        <Providers>{children}</Providers>
         <LanguageRuntime />
       </body>
     </html>

@@ -1,54 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
 import { faqs } from "@/lib/faq";
-import { toolPath } from "@/lib/site";
+import "@/styles/words.css";
 
 export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    "Answers about MetaCraft, the free in-browser meta tag and Open Graph generator: privacy, title and description length, social image sizes, previews, the HTML audit and the Next.js output.",
+  title: "Questions and answers",
+  description: "How long a title may be, what size a link picture needs, how close the drawings are, what structured data can and cannot do, and where your page is kept.",
   alternates: { canonical: "/faq/" },
+  openGraph: { url: "/faq/" },
 };
 
-const jsonLd = {
+const data = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: { "@type": "Answer", text: f.a },
-  })),
+  mainEntity: faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
 };
 
-export default function FaqPage() {
+export default function Page() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <p className="font-mono text-sm font-medium text-brand">&lt;faq&gt;</p>
-      <h1 className="mt-2 text-4xl font-bold tracking-tight">Frequently asked questions</h1>
-      <p className="mt-4 text-lg text-muted-foreground">What MetaCraft generates, how the length guidance and previews work, and where your data stays.</p>
-      <Accordion type="single" collapsible defaultValue="item-0" className="mt-10 rounded-2xl border px-5">
-        {faqs.map((f, i) => (
-          <AccordionItem key={f.q} value={`item-${i}`}>
-            <AccordionTrigger className="text-base">{f.q}</AccordionTrigger>
-            <AccordionContent className="text-[15px] leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
-          </AccordionItem>
+    <main id="content" className="words faq">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+      <h1>Questions and answers</h1>
+      <div className="faq-list">
+        {faqs.map(({ q, a }, index) => (
+          <details key={q} open={index === 0}>
+            <summary>
+              <h2>{q}</h2>
+            </summary>
+            <p>{a}</p>
+          </details>
         ))}
-      </Accordion>
-      <div className="mt-12 flex flex-col items-start gap-3 rounded-2xl border bg-muted/30 p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="font-medium">Still curious?</div>
-          <div className="text-sm text-muted-foreground">The quickest way to find out is to open a preset and change it.</div>
-        </div>
-        <Button asChild className="bg-brand text-brand-foreground hover:bg-brand/90">
-          <Link href={`${toolPath}?preset=blog`}>
-            Try the blog post preset <ArrowRight />
-          </Link>
-        </Button>
       </div>
-    </div>
+      <p className="words-end">
+        <Link href="/generator/">Open the generator</Link>
+      </p>
+    </main>
   );
 }

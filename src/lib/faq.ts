@@ -1,50 +1,51 @@
+/** Checked against the public pages of Google, Microsoft, Meta and LinkedIn in December 2026. */
 export const faqs: { q: string; a: string }[] = [
   {
-    q: "Is MetaCraft really free?",
-    a: "Yes. MetaCraft is free to use with no account, no watermark and no limit on how many pages or projects you work on. There are no paid tiers and no ads.",
+    q: "Is anything I type or add sent to a server?",
+    a: "No. The form, the drawings, the code and the picture maker run in your browser, and there is no server that could receive a page. A picture from your device stays on it. Only if you press “Load the image from its URL” does your browser fetch that picture, straight from the address you gave.",
   },
   {
-    q: "Is anything I type or upload sent to a server?",
-    a: "No. The form, the previews, the code and the image maker all run in your browser. The site has no backend to send anything to. The social image you add for the preview stays in the tab's memory, and saved projects live in your browser's local storage.",
+    q: "How long should a title and a description be?",
+    a: "Google publishes no limit. It says that it shortens both as needed to fit the width of the device. Measured on a computer, a title has room for about 580 pixels, often 50 to 60 letters, and a description for about 920. MetaCraft measures your text with the widths of the letters themselves, because an M takes three times the room of an i.",
   },
   {
-    q: "Which tags does MetaCraft generate?",
-    a: "The basics (charset, viewport, title, description, canonical, robots, author, theme colour), Open Graph tags for website, article, product and profile pages, Twitter / X card tags, favicon and manifest links, and JSON-LD structured data for WebSite, Organization, Article, Product, FAQPage and BreadcrumbList. It can also write a starting robots.txt and a minimal sitemap.xml.",
+    q: "How close are the drawings to the real thing?",
+    a: "Close, not exact. They are neutral drawings and not copies of a certain network. Every app has its own letters, sizes and cuts, and changes them when it likes. A search engine may also write its own title or pick a sentence from the page. Use the drawings to see what comes first, what gets lost and how a picture is cut.",
   },
   {
-    q: "How long should a title and a meta description be?",
-    a: "Search engines cut titles and descriptions by width, not by character count. As a guide, a title of up to about 580 pixels (roughly 50 to 60 characters) fits on one line of a desktop result, and a description of up to about 920 pixels (roughly 150 to 160 characters) fits on desktop, with mobile results cutting a little earlier at around 120 characters. MetaCraft shows both the character count and the approximate pixel width as you type.",
+    q: "What size should the picture be?",
+    a: "1200 by 630 pixels. Facebook recommends it, LinkedIn asks for nearly the same with 1200 by 627, and large cards elsewhere have that shape too. Keep the file small: WhatsApp asks for less than 600 KB, X and LinkedIn take up to 5 MB and Facebook up to 8. Put what matters in the middle, because small cards cut a square from it.",
   },
   {
-    q: "How accurate are the previews?",
-    a: "The previews show typical search results, large and compact link cards and links shared in a chat. Use them to check wording, length and image cropping. The exact fonts, spacing and amount of text shown depend on the app and may change over time. Search engines may also rewrite your title or description.",
+    q: "Which tags does MetaCraft write?",
+    a: "Title, description, canonical address, robots rules, author, theme colour, Open Graph for websites, articles, products and profiles, the card for X, icons, links to other languages, and structured data for articles, products, events, recipes, questions, breadcrumbs, organisations and websites. It also writes robots.txt and sitemap.xml.",
   },
   {
-    q: "What size should a social image be?",
-    a: "1200 × 630 pixels (a 1.91:1 ratio) is the size large link cards are designed around, and it stays sharp on high-density screens. Keep the important content near the centre, because compact cards and some chat apps crop the picture to a square. The crop check shows exactly what is lost at 1.91:1 and at 1:1.",
+    q: "Which frameworks can I copy for?",
+    a: "Plain HTML, Next.js with the App Router, Nuxt, Astro, SvelteKit and PHP. All of them are written from the same list of tags, so they say the same. Next.js keeps structured data apart from its metadata, so it comes with a line that you put into the page.",
   },
   {
-    q: "Can MetaCraft create the social image for me?",
-    a: "Yes. The built-in image maker draws a 1200 × 630 PNG from a title, a subtitle, a site label and an optional logo, with four layouts, a solid or gradient background and a choice of typefaces. You download the PNG and upload it to your own site; the image URL field in the form should then point at it.",
+    q: "Does structured data guarantee a rich result?",
+    a: "No. It makes a page eligible for one, and the search engine decides. Google has also taken some away: results with questions and answers are gone since May 2026, and the search box of a site since November 2024. Other search engines and assistants may still read both, so MetaCraft can write them and says what to expect.",
   },
   {
-    q: "Why does the preview not show the image from my URL?",
-    a: "Loading a picture from a URL would make your browser contact that server, so MetaCraft does not do it unless you press \"Load the image from its URL\". Adding the file from your device shows it in the previews without any request leaving your machine.",
+    q: "What do the points under “Check a page” mean?",
+    a: "They are our own marking, weighted by how much each tag matters. No search engine and no network gives such a mark. A page with 100 points has a complete and tidy head, which is not a promise of a better place in the results.",
   },
   {
-    q: "What does the HTML import check?",
-    a: "Paste a full page or just its <head> section. MetaCraft reads the tags in your browser without running scripts or loading resources. It checks for missing or duplicate tags, measures the title and description, checks that the canonical and image URLs are absolute and looks for invalid JSON-LD. You get a score out of 100 and a list of suggested fixes. You can then load the tags into the form.",
+    q: "How do links to other languages work?",
+    a: "Each version names itself and all the others with hreflang, and all of them have to link back, or Google ignores the links. MetaCraft writes the same block for every version. You can paste the head of another version to see whether it returns the link.",
   },
   {
-    q: "How do I use the Next.js output?",
-    a: "The Next.js tab gives you a typed metadata export (and a viewport export when a theme colour is set) for the App Router. Paste it into app/layout.tsx for site-wide values or into a page.tsx for one page. JSON-LD is not part of the Metadata API, so add those script elements from the JSON-LD tab to the page itself.",
+    q: "Can I keep my page out of AI training?",
+    a: "Partly. Google’s nosnippet and max-snippet also limit what its AI answers show. For Bing, Microsoft has announced rules of its own, which count from February 2027, and MetaCraft writes them under “Robots”. Other companies read robots.txt or nothing at all. All of these are requests, not locks.",
   },
   {
-    q: "Where are my projects saved?",
-    a: "In your browser's local storage, on this device only. The form you are working on is saved automatically, and named projects are saved when you press Save. Clearing site data, or using a different browser or device, means they are not there. To move a project, copy its generated HTML and import it on the other device.",
+    q: "Where is my work kept?",
+    a: "In this browser, on this device: the page you are working on with its picture, your list of pages, and the projects you save. Nothing is there on another device or after you clear the data of this site. To move a page, copy its tags and import them on the other side.",
   },
   {
-    q: "Does adding these tags guarantee better rankings or rich results?",
-    a: "No. Good titles and descriptions help people decide to click, Open Graph tags control how links look when shared, and valid structured data makes a page eligible for rich results. Whether a search engine shows them, and where the page ranks, depends on much more than the tags.",
+    q: "Is MetaCraft free?",
+    a: "Yes. There is no account, no paid tier and no advertising, and the source code is public.",
   },
 ];

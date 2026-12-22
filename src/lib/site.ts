@@ -1,28 +1,18 @@
-export const siteConfig = {
+export const site = {
   name: "MetaCraft",
-  tagline: "Free meta tag, Open Graph and social preview generator",
+  title: "MetaCraft: see your page as its readers do",
   description:
-    "Write your page's meta tags, Open Graph and Twitter card tags, and JSON-LD in one form, check title and description length, and preview how the link looks in search results and when shared. Free, with nothing uploaded: everything runs in your browser.",
-  /** Set NEXT_PUBLIC_SITE_URL at build time to your production URL. */
+    "Free meta tag and Open Graph generator. See what a search result, a browser tab, a chat, a feed and a screen reader make of one page, check any head line by line, and copy the tags for HTML, Next.js, Nuxt, Astro, SvelteKit or PHP. Nothing is uploaded.",
+  /** Set NEXT_PUBLIC_SITE_URL at build time to the address the site is served from. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
-  keywords: [
-    "meta tag generator",
-    "open graph generator",
-    "social preview generator",
-    "og image maker",
-    "twitter card generator",
-    "json-ld generator",
-    "next.js metadata generator",
-    "meta tag checker",
-    "seo title length checker",
-    "robots.txt generator",
-  ],
+  source: "https://github.com/Deadlymind/metacraft",
+  loadout: "https://deadlymind.com/loadout",
 };
 
-export const toolPath = "/generator/";
-
-export const navLinks = [
-  { href: "/#features", label: "Features" },
-  { href: "/faq/", label: "FAQ" },
-  { href: "/privacy/", label: "Privacy" },
+export const pages = [
+  { href: "/generator/", title: "Generator" },
+  { href: "/check/", title: "Check a page" },
+  { href: "/pages/", title: "Many pages" },
+  { href: "/faq/", title: "FAQ" },
+  { href: "/privacy/", title: "Privacy" },
 ];

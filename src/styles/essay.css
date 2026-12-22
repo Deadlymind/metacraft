@@ -1,0 +1,332 @@
+.part {
+  padding: clamp(56px, 8vw, 112px) var(--side);
+}
+.part-top {
+  max-width: 1360px;
+  margin: 0 auto clamp(24px, 3vw, 40px);
+}
+.part-top h2 {
+  max-width: 13em;
+  font-size: clamp(34px, 5vw, 62px);
+  letter-spacing: -0.032em;
+}
+.part-top p {
+  max-width: 38em;
+  margin-top: 14px;
+  font-size: 18px;
+}
+.part-top .btn {
+  margin-top: 20px;
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 28px 48px;
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.desk-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.desk-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.desk-acts .btn {
+  margin-bottom: 6px;
+}
+.desk-note,
+.desk-tip {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.desk-tip {
+  margin-top: 10px;
+  max-width: 70ch;
+}
+.desk-empty {
+  padding-block: 20px;
+  font-size: 18px;
+}
+.desk-write label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.desk-text {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  padding: 14px 18px;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.75 var(--code);
+  resize: vertical;
+}
+
+/* Ruled paper: every line of the head stands on a line of the page. */
+.essay {
+  --row: 30px;
+  overflow: hidden;
+  background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), color-mix(in srgb, var(--link) 17%, transparent) calc(var(--row) - 1px) var(--row)) 0 12px / 100% var(--row), var(--paper);
+  padding: 12px 0 calc(var(--row) * 1.4);
+}
+.essay-lines > li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(240px, 34%);
+  position: relative;
+}
+.essay-number {
+  padding-inline-end: 14px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: var(--row);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.essay code {
+  min-width: 0;
+  padding-inline: 14px 20px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  font-size: 15px;
+  line-height: var(--row);
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: pre-wrap;
+}
+.essay code [data-strand] {
+  color: var(--strand);
+}
+.essay code [data-tone] {
+  text-decoration: underline wavy var(--warn) 2px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 5px;
+}
+.essay code [data-tone="doubt"] {
+  text-decoration-style: dashed;
+}
+.essay-remarks {
+  padding-inline: 8px 18px;
+}
+.essay-remarks li {
+  color: var(--warn);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: var(--row);
+}
+.essay-remarks li[data-tone="good"] {
+  display: inline-grid;
+  height: var(--row);
+  align-items: center;
+  color: var(--green);
+}
+.essay-gap code {
+  color: var(--warn);
+}
+.essay-gap .essay-number {
+  color: var(--warn);
+  font-weight: 700;
+}
+.essay-lost {
+  color: var(--soft);
+  font-weight: 400;
+}
+.essay-skipped {
+  color: var(--soft);
+  font-size: 15px;
+  font-style: italic;
+  line-height: var(--row);
+}
+.essay-skipped > :last-child {
+  padding-inline-start: 16px;
+}
+
+.grade {
+  display: grid;
+  gap: 10px;
+  color: var(--warn);
+}
+.grade[data-good] {
+  color: var(--green);
+}
+.grade-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 212px;
+  height: 130px;
+}
+.grade-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.grade-ring path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.grade-ring b {
+  font: 600 78px/1 var(--head);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.grade strong {
+  display: block;
+  font: 600 26px/1.15 var(--head);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.grade strong + span {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+@media (max-width: 1099px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .desk-note {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .essay-lines > li {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  .essay-number {
+    padding-inline-end: 8px;
+  }
+  .essay code {
+    padding-inline: 10px 12px;
+    font-size: 14px;
+  }
+  .essay-remarks {
+    grid-column: 2;
+    border-inline-start: 2px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    padding-inline: 10px 12px;
+  }
+  .essay-remarks li {
+    font-size: 15px;
+  }
+  .desk-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The picture maker stands on the colour of its thread */
+.part-maker {
+  --ground: #551a8b;
+  --ink: #ffffff;
+  --paper: #ffffff;
+  background: #551a8b;
+  color: #ffffff;
+}
+.maker {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 18px;
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.painted {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+}
+.maker-small {
+  display: grid;
+  align-content: space-between;
+  gap: 18px;
+}
+.maker-small button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.maker-small button:hover {
+  outline: 4px solid #ffffff;
+}
+.part-maker :focus-visible {
+  outline-color: #ffffff;
+}
+.maker-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.maker-colours button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 0;
+}
+.maker-colours button[aria-pressed="true"] {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+}
+.maker-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 8px;
+}
+.maker-acts .btn {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #17171f;
+}
+.maker-acts .btn:hover {
+  background: #17171f !important;
+  color: #ffffff !important;
+}
+.maker-acts .act {
+  color: #ffffff;
+}
+@media (max-width: 760px) {
+  .maker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .maker-small {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* The page of its own */
+.check {
+  width: 100%;
+  padding: 26px var(--side) 80px;
+}
+.check-top {
+  max-width: 1360px;
+  margin: 0 auto 26px;
+}
+.check h1 {
+  font-size: clamp(36px, 4.6vw, 60px);
+  letter-spacing: -0.03em;
+}
+.check-top p {
+  margin-top: 8px;
+}

@@ -18,14 +18,52 @@ export function originOf(value: string): string {
   return parseUrl(value)?.origin ?? "";
 }
 
-/** Host without `www.`, for the previews. */
-export function displayHost(value: string): string {
-  const url = parseUrl(value);
-  if (!url) return "example.com";
-  return url.hostname.replace(/^www\./, "");
+/** One part of a name such as `xn--bcher-kva` in its own letters (RFC 3492). */
+function decodeLabel(label: string): string {
+  if (!/^xn--/i.test(label)) return label;
+  const text = label.slice(4);
+  const cut = text.lastIndexOf("-");
+  const out = cut > 0 ? Array.from(text.slice(0, cut), (letter) => letter.codePointAt(0) as number) : [];
+  let code = 128;
+  let at = 0;
+  let bias = 72;
+  let index = cut > 0 ? cut + 1 : 0;
+  while (index < text.length) {
+    const before = at;
+    let weight = 1;
+    for (let step = 36; ; step += 36) {
+      const letter = text.charCodeAt(index++);
+      const digit = letter >= 48 && letter < 58 ? letter - 22 : letter >= 65 && letter < 91 ? letter - 65 : letter >= 97 && letter < 123 ? letter - 97 : 36;
+      if (digit > 35) return label;
+      at += digit * weight;
+      const limit = step <= bias ? 1 : step >= bias + 26 ? 26 : step - bias;
+      if (digit < limit) break;
+      weight *= 36 - limit;
+    }
+    const size = out.length + 1;
+    let delta = before === 0 ? Math.floor((at - before) / 700) : (at - before) >> 1;
+    delta += Math.floor(delta / size);
+    let k = 0;
+    for (; delta > 455; k += 36) delta = Math.floor(delta / 35);
+    bias = k + Math.floor((36 * delta) / (delta + 38));
+    code += Math.floor(at / size);
+    if (code > 0x10ffff) return label;
+    at %= size;
+    out.splice(at++, 0, code);
+  }
+  return String.fromCodePoint(...out);
 }
 
-/** `example.com › blog › post` style breadcrumb for the search preview. */
+/** A host as people read it: `bücher.example`, not `xn--bcher-kva.example`. */
+export const readableHost = (host: string): string => host.split(".").map(decodeLabel).join(".");
+
+/** Host without `www.`, as link cards show it, or "" when there is no usable address. */
+export function displayHost(value: string): string {
+  const url = parseUrl(value);
+  return url ? readableHost(url.hostname).replace(/^www\./, "") : "";
+}
+
+/** The parts of the path in readable letters: `blog`, `post`. */
 export function breadcrumbPath(value: string): string[] {
   const url = parseUrl(value);
   if (!url) return [];
@@ -46,7 +84,7 @@ export function resolveUrl(value: string, origin: string): string {
   const v = value.trim();
   if (!v) return "";
   if (isAbsoluteUrl(v)) return v;
-  if (!origin) return "";
+  if (!origin || /^[a-z][a-z\d+.-]*:/i.test(v)) return "";
   try {
     return new URL(v.startsWith("/") ? v : `/${v}`, origin).toString();
   } catch {
@@ -54,11 +92,19 @@ export function resolveUrl(value: string, origin: string): string {
   }
 }
 
+/** The same address written once: percent-encoded as a browser sends it, without a #fragment. */
+export function plainUrl(value: string): string {
+  const url = parseUrl(value);
+  if (!url) return "";
+  url.hash = "";
+  return url.href;
+}
+
 /** Adds the leading @ to a handle and strips profile URLs down to the handle. */
 export function normaliseHandle(value: string): string {
   let v = value.trim();
   if (!v) return "";
-  const fromUrl = v.match(/^https?:\/\/(?:www\.)?(?:twitter|x)\.com\/@?([A-Za-z0-9_]+)/i);
+  const fromUrl = v.match(/^https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/@?([A-Za-z0-9_]+)/i);
   if (fromUrl) v = fromUrl[1];
   v = v.replace(/^@+/, "");
   return v ? `@${v}` : "";

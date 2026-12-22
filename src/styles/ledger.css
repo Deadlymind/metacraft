@@ -1,0 +1,110 @@
+.ledger {
+  max-width: 1360px;
+  margin-inline: auto;
+  border-top: 2px solid var(--ink);
+}
+.ledger > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(220px, 32%);
+  column-gap: 12px;
+  padding: 16px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.ledger-number {
+  color: var(--soft);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-page {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ledger-url {
+  overflow: hidden;
+  color: var(--green);
+  font-size: 15px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-title {
+  color: var(--link);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.ledger-text {
+  margin-top: 7px;
+  max-width: 78ch;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ledger-text:empty {
+  display: none;
+}
+.ledger-remarks {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  color: var(--warn);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* The mark at two thirds is where the room ends. */
+.bar {
+  position: relative;
+  display: block;
+  width: min(100%, 420px);
+  height: 7px;
+  margin-top: 3px;
+  background: linear-gradient(90deg, var(--shade) 66.6%, transparent 66.6%);
+}
+[dir="rtl"] .bar {
+  background: linear-gradient(270deg, var(--shade) 66.6%, transparent 66.6%);
+}
+.bar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--full) * 66.6%);
+  background: var(--link);
+}
+.bar[data-over] > span {
+  background: linear-gradient(90deg, var(--link) calc(100% / var(--full)), var(--warn) 0);
+}
+[dir="rtl"] .bar[data-over] > span {
+  background: linear-gradient(270deg, var(--link) calc(100% / var(--full)), var(--warn) 0);
+}
+.bar::after {
+  content: "";
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: 66.6%;
+  width: 2px;
+  background: var(--ink);
+}
+.ledger-text + .bar > span {
+  background: var(--soft);
+}
+.ledger-text + .bar[data-over] > span {
+  background: linear-gradient(90deg, var(--soft) calc(100% / var(--full)), var(--warn) 0);
+}
+@media (max-width: 760px) {
+  .ledger > li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  .ledger-remarks {
+    grid-column: 2;
+    margin-top: 10px;
+  }
+  .ledger-title {
+    font-size: 18px;
+  }
+}
