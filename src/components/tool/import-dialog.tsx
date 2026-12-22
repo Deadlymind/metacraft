@@ -117,7 +117,7 @@ export function ImportDialog({
             <div className="scroll-thin flex-1 space-y-6 overflow-y-auto p-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <ScoreDial score={result.score} />
-                <div className="tabular text-right text-xs text-muted-foreground">
+                <div className="tabular text-end text-xs text-muted-foreground">
                   <div translate="no">{plural(result.tagCount, "{count} tag read", "{count} tags read")}</div>
                   <div translate="no">
                     {t("{missing} missing or broken · {duplicates} duplicated", { missing: result.missing.length, duplicates: result.duplicates.length })}
@@ -133,11 +133,11 @@ export function ImportDialog({
                   <ul className="space-y-2">
                     {result.duplicates.map((d) => (
                       <li key={d.label} className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
-                        <div className="font-mono text-[13px] font-medium">
+                        <div dir="ltr" translate="no" className="font-mono text-[13px] font-medium">
                           {d.label} <span className="text-destructive">×{d.count}</span>
                         </div>
                         {d.values.length > 0 ? (
-                          <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 text-xs text-muted-foreground">
+                          <ol className="mt-1.5 list-decimal space-y-0.5 ps-5 text-xs text-muted-foreground">
                             {d.values.map((v, i) => (
                               <li key={i} translate={v ? "no" : undefined} dir="auto" className="break-words">
                                 {v || <em>empty</em>}
@@ -184,7 +184,7 @@ export function ImportDialog({
                   <h3 id="audit-notes" className="text-sm font-semibold">
                     Notes
                   </h3>
-                  <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                  <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
                     {result.notes.map((n) => (
                       <li translate="no" key={n}>{n}</li>
                     ))}

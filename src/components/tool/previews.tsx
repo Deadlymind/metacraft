@@ -188,14 +188,14 @@ export function Previews({ model, tone }: { model: PreviewModel; tone: Tone }) {
         </Frame>
       </div>
       <div className="grid gap-6 @2xl:grid-cols-2">
-        <Frame label="Large link card" note={model.largeCard ? "your card type" : "summary_large_image"}>
+        <Frame label="Large link card" note={model.largeCard ? "selected card type" : "summary_large_image"}>
           <LargeCard model={model} />
         </Frame>
         <div className="space-y-6">
-          <Frame label="Compact link card" note={model.largeCard ? "summary" : "your card type"}>
+          <Frame label="Compact link card" note={model.largeCard ? "summary" : "selected card type"}>
             <CompactCard model={model} />
           </Frame>
-          <Frame label="Chat app unfurl">
+          <Frame label="Chat link preview">
             <ChatUnfurl model={model} />
           </Frame>
         </div>

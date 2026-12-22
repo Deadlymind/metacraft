@@ -104,12 +104,12 @@ export function OgMaker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] gap-0 overflow-hidden p-0 sm:max-w-5xl">
+      <DialogContent className="flex max-h-[92dvh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b p-4">
           <DialogTitle>Open Graph image maker</DialogTitle>
           <DialogDescription>Draws a 1200 × 630 PNG in your browser. Nothing is uploaded.</DialogDescription>
         </DialogHeader>
-        <div className="grid max-h-[calc(92dvh-9.5rem)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+        <div className="grid min-h-0 max-h-[calc(92dvh-9.5rem)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
           <div className="bg-grid flex items-center justify-center bg-muted/40 p-4 lg:p-6">
             <canvas
               ref={setCanvas}
@@ -189,7 +189,7 @@ export function OgMaker({
                   <Label id="m-angle-label">Gradient angle</Label>
                   <span className="tabular text-xs text-muted-foreground">{design.angle}°</span>
                 </div>
-                <Slider aria-labelledby="m-angle-label" min={0} max={360} step={5} value={[design.angle]} onValueChange={([v]) => patch({ angle: v })} />
+                <Slider dir="ltr" aria-labelledby="m-angle-label" min={0} max={360} step={5} value={[design.angle]} onValueChange={([v]) => patch({ angle: v })} />
               </div>
             ) : null}
 
@@ -237,7 +237,7 @@ export function OgMaker({
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t p-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-4">
           <Button
             type="button"
             variant="outline"

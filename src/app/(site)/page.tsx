@@ -27,9 +27,9 @@ import { siteConfig, toolPath } from "@/lib/site";
 
 const features = [
   { icon: PencilLine, title: "One form, every tag", text: "Title, description, canonical, language, author, theme colour, Open Graph, Twitter cards and icon links, written once and kept in step." },
-  { icon: Ruler, title: "Length in pixels, not guesses", text: "Character and approximate pixel-width counters show where search results usually cut a title or description." },
+  { icon: Ruler, title: "Measure text in pixels", text: "Character and approximate pixel-width counters show where search results usually cut a title or description." },
   { icon: Search, title: "Search result previews", text: "See the desktop and mobile result side by side, truncated the way a results page would truncate it." },
-  { icon: Share2, title: "Link card previews", text: "A large card, a compact card and a chat unfurl, in light and dark, drawn as neutral mock-ups." },
+  { icon: Share2, title: "Link card previews", text: "See a large link card, a compact card and a chat preview in light and dark modes." },
   { icon: Crop, title: "Image crop check", text: "Drop in your social image to see what survives at 1200 × 630 and at a square, before anyone shares the page." },
   { icon: ImagePlus, title: "Built-in image maker", text: "Compose a 1200 × 630 PNG from a title, subtitle and logo with four layouts and gradient or solid backgrounds." },
   { icon: SlidersHorizontal, title: "Robots directives", text: "index, follow, max-snippet, max-image-preview and the rest, with warnings when two of them contradict each other." },
@@ -79,8 +79,7 @@ export default function HomePage() {
               Meta tags that look right <span className="text-brand">before you ship them.</span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Write a page&apos;s meta, Open Graph and Twitter card tags in one form. Check the lengths, preview the search result and the link
-              cards, then copy the code as HTML, a Next.js metadata object or JSON-LD.
+              Create meta tags, Open Graph tags and Twitter cards in one form. Check the length of your title and description, preview the search result and link cards, then copy the code as HTML, a Next.js metadata object or JSON-LD.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild className={brandButton}>
@@ -154,7 +153,7 @@ export default function HomePage() {
       {/* Presets */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <p className="font-mono text-sm font-medium text-brand">&lt;presets&gt;</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Start from something close</h2>
+        <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Choose a preset that matches your page</h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">Each preset fills the form with a realistic example, including the structured data that suits that kind of page.</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {presets.map((p) => (

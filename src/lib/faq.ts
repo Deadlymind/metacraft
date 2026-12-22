@@ -17,7 +17,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How accurate are the previews?",
-    a: "They are generic mock-ups that follow the common shapes of a search result, a large link card, a compact link card and a chat unfurl. They are good for checking length, wording and how your image is cropped. They are not screenshots of any particular product, and every app uses its own fonts, spacing and cut-off points, which also change over time. Search engines may also rewrite your title or description.",
+    a: "The previews show typical search results, large and compact link cards and links shared in a chat. Use them to check wording, length and image cropping. The exact fonts, spacing and amount of text shown depend on the app and may change over time. Search engines may also rewrite your title or description.",
   },
   {
     q: "What size should a social image be?",
@@ -33,7 +33,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What does the HTML import check?",
-    a: "Paste a full page or just its head and MetaCraft reads the tags into the form, then audits them: which important tags are missing, which single-use tags appear more than once, whether the canonical and image URLs are absolute, whether lengths are sensible and whether any JSON-LD fails to parse. The result is a score out of 100 with a list of what to fix. The HTML is parsed without running its scripts or loading its resources.",
+    a: "Paste a full page or just its <head> section. MetaCraft reads the tags in your browser without running scripts or loading resources. It checks for missing or duplicate tags, measures the title and description, checks that the canonical and image URLs are absolute and looks for invalid JSON-LD. You get a score out of 100 and a list of suggested fixes. You can then load the tags into the form.",
   },
   {
     q: "How do I use the Next.js output?",

@@ -60,7 +60,7 @@ export function PageTab({ meta, set }: TabProps) {
         placeholder="https://www.example.com/page/"
         inputMode="url"
         mono
-        hint="The one address this page should be known by. Also used for og:url."
+        hint="The preferred URL for this page. Also used for og:url."
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField id="f-site" label="Site name" value={meta.siteName} onChange={(v) => set("siteName", v)} placeholder="Example Co." maxLength={120} />
@@ -73,7 +73,7 @@ export function PageTab({ meta, set }: TabProps) {
           placeholder="en"
           mono
           maxLength={20}
-          hint={<>For <code className="font-mono">&lt;html lang&gt;</code>, such as en or pt-BR.</>}
+          hint="Language code for the lang attribute on <html>, such as en or pt-BR."
         />
         <TextField
           id="f-locale"
@@ -83,7 +83,7 @@ export function PageTab({ meta, set }: TabProps) {
           placeholder="en_US"
           mono
           maxLength={20}
-          hint="language_TERRITORY, such as en_GB."
+          hint="Separate the language and country codes with an underscore, as in en_GB."
         />
       </div>
       <Field id="f-theme" label="Theme colour" hint="Tints the browser toolbar on phones. Leave empty to skip the tag.">
@@ -165,7 +165,7 @@ export function SearchTab({ meta, set }: TabProps) {
           maxLength={6}
           hint="Seconds of video. -1 for no limit."
         />
-        <Field id="f-max-image" label="max-image-preview" hint="large is what lets big thumbnails appear.">
+        <Field id="f-max-image" label="max-image-preview" hint="Choose “large” to allow large thumbnails.">
           <Select value={meta.maxImagePreview || UNSET} onValueChange={(v) => set("maxImagePreview", (v === UNSET ? "" : v) as ImagePreview)}>
             <SelectTrigger id="f-max-image" className="w-full">
               <SelectValue />
@@ -187,7 +187,7 @@ export function SearchTab({ meta, set }: TabProps) {
       </div>
       <div className="rounded-lg border bg-muted/40 px-3 py-2.5">
         <div className="text-xs text-muted-foreground">Resulting robots value</div>
-        <code className="mt-1 block font-mono text-[13px] break-words">{robotsContent(meta)}</code>
+        <code dir="ltr" className="mt-1 block font-mono text-[13px] break-words">{robotsContent(meta)}</code>
       </div>
     </div>
   );
@@ -364,7 +364,7 @@ export function FilesTab({
       <ToggleRow
         id="f-sitemap-line"
         label="Add the Sitemap line"
-        hint={sitemap ? <>Points to <span className="font-mono break-all">{sitemap}</span></> : "Needs a canonical URL or a sitemap address."}
+        hint={sitemap ? <>Points to <bdi translate="no" dir="ltr" className="font-mono break-all">{sitemap}</bdi></> : "Needs a canonical URL or a sitemap address."}
         checked={files.includeSitemapLine}
         onChange={(v) => setFile("includeSitemapLine", v)}
       />

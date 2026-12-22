@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Direction } from "radix-ui";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, CircleAlert, CircleCheck, CircleX, FilePlus2, FolderOpen, Lightbulb, Moon, ScanSearch, Sparkles, Sun } from "lucide-react";
 import { toast } from "sonner";
@@ -59,11 +60,14 @@ function Skeleton() {
 
 /** The generator is rendered on the client only: its state comes from localStorage and the URL. */
 export function Workspace() {
+  const lang = useLocale();
   const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
   if (!ready) return <Skeleton />;
   return (
     <Suspense fallback={<Skeleton />}>
-      <WorkspaceInner />
+      <Direction.Provider dir={lang === "ar" || lang === "ur" ? "rtl" : "ltr"}>
+        <WorkspaceInner />
+      </Direction.Provider>
     </Suspense>
   );
 }
@@ -254,7 +258,7 @@ function WorkspaceInner() {
         <section aria-label="Page details" className="min-w-0 rounded-2xl border bg-card">
           <Tabs value={formTab} onValueChange={(v) => setFormTab(v as FormTab)} className="min-w-0 gap-0">
             <div className="overflow-x-auto overflow-y-hidden border-b px-2 pt-2 pb-[5px] [scrollbar-width:none]">
-              <TabsList variant="line" aria-label="Form sections" className="h-9 w-full justify-start">
+              <TabsList variant="line" aria-label="Form sections" className="h-9 min-w-full justify-start">
                 {formTabs.map((t) => {
                   const level = counts.byTab.get(t.id);
                   return (
@@ -308,14 +312,14 @@ function WorkspaceInner() {
         <section aria-label="Previews and output" className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto">
           <Tabs value={rightTab} onValueChange={setRightTab} className="gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <TabsList aria-label="Result views" className="max-w-full overflow-x-auto">
-                <TabsTrigger value="previews" className="shrink-0 px-3">
+              <TabsList aria-label="Result views" className="max-w-full justify-start overflow-x-auto">
+                <TabsTrigger value="previews" className="flex-none px-3">
                   Previews
                 </TabsTrigger>
-                <TabsTrigger value="output" className="px-3">
+                <TabsTrigger value="output" className="flex-none px-3">
                   Code
                 </TabsTrigger>
-                <TabsTrigger value="checks" className="px-3">
+                <TabsTrigger value="checks" className="flex-none px-3">
                   Checks
                   <span
                     className={cn(
@@ -350,9 +354,10 @@ function WorkspaceInner() {
 
             <TabsContent value="previews" className="space-y-3">
               <Previews model={model} tone={tone} />
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                These are generic mock-ups, not screenshots of any product. Real apps use their own fonts and cut-off points
-                {model.image ? "." : ", and the picture only appears here after you add it on the Image tab."}
+              <p translate="no" className="text-xs leading-relaxed text-muted-foreground">
+                {model.image
+                  ? t("These previews are examples. Each app uses its own fonts and may cut off text at a different point.")
+                  : t("These previews are examples. Each app uses its own fonts and may cut off text at a different point. Add an image on the Image tab to see it here.")}
               </p>
             </TabsContent>
 
