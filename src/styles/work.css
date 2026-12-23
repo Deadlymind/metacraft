@@ -746,6 +746,23 @@ dialog.window.wide {
     top: 0;
   }
 }
+/* On an upright screen the picture stays in sight while its words and colours are changed below it. */
+@media (max-width: 899px) and (max-aspect-ratio: 4/5) {
+  .maker-show {
+    display: contents;
+  }
+  .maker-show > :first-child {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    margin: 0 -8px -12px;
+    padding: 4px 8px 12px;
+    background: var(--paper);
+  }
+  .window-body:has(.maker-window) {
+    scroll-padding-top: calc(52.5vw + 8px);
+  }
+}
 
 /* Phone: one sheet at a time, the tabs at the thumb */
 @media (max-width: 859px) {

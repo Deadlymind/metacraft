@@ -2,6 +2,7 @@
 import { Check, ClipboardPaste, FileUp, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type Ref, useDeferredValue, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { plural, t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
 import { type Essay, gradeEssay, type Mark } from "@/lib/essay/grade";
@@ -132,8 +133,8 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
   };
   /** The mark gets the focus, so that it is read out and the next Tab leads on from there. */
   const show = (words: string) => {
-    onState({ text: words, writing: false });
-    requestAnimationFrame(() => mark.current?.focus({ preventScroll: true }));
+    flushSync(() => onState({ text: words, writing: false }));
+    mark.current?.focus({ preventScroll: true });
   };
   return (
     <div className="desk">
@@ -186,8 +187,9 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
               type="button"
               className="act"
               onClick={() => {
-                onState({ text: sample ? "" : text, writing: true });
-                requestAnimationFrame(() => area.current?.focus());
+                // At once, so that not one letter is lost that is typed right after it.
+                flushSync(() => onState({ text: sample ? "" : text, writing: true }));
+                area.current?.focus();
               }}
             >
               <ClipboardPaste size={17} aria-hidden="true" />

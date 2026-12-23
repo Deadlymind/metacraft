@@ -179,6 +179,25 @@ test.describe("on a phone", () => {
     await expect(field(page, "Title")).toHaveValue(title);
     expect(problems).toEqual([]);
   });
+
+  test("scrolls a long window down to its last button, and no further", async ({ page }) => {
+    await open(page, "/generator/");
+    await section(page, "Picture").tap();
+    await button(page, "Make a picture").tap();
+    const maker = dialog(page, "Make a picture");
+    const last = maker.getByRole("button").last();
+    await expect(last).not.toBeInViewport();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    // The picture is still there to be seen, whatever is changed down here.
+    await expect(maker.locator(".painted").first()).toBeInViewport({ ratio: 0.95 });
+    // The window itself stays where it is. What is hidden in it once made it scroll into the empty.
+    const below = await maker.evaluate((one) => {
+      one.scrollTop = 5000;
+      return one.scrollTop;
+    });
+    expect(below).toBe(0);
+  });
 });
 
 /** Presses Tab until something has the focus, as somebody without a mouse does. */

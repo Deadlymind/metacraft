@@ -478,7 +478,9 @@ dialog.window::backdrop {
 .window-top h2 {
   font-size: 26px;
 }
+/* It holds what is placed in it: a hidden radio button further down would otherwise make the window itself scroll into the empty. */
 .window-body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
