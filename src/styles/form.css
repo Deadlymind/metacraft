@@ -1,38 +1,5 @@
-/* A field that is as tall as its text */
-.grow {
-  color: var(--link);
-  font: 600 25px/1.18 var(--head);
-  letter-spacing: -0.015em;
-}
-.line-picture {
-  padding-top: 0;
-}
-.line-picture > label {
-  margin-top: 8px;
-}
-.grow {
-  display: grid;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.grow::after {
-  content: attr(data-value) " ";
-  visibility: hidden;
-  white-space: pre-wrap;
-}
-.grow > textarea {
-  resize: none;
-  overflow: hidden;
-}
-.grow > textarea,
-.grow::after {
-  grid-area: 1 / 1;
-  font: inherit;
-  overflow-wrap: anywhere;
-}
-
 /* Fields on paper: a tinted line with the colour of what it becomes */
-:is(.section, .window) :is(input[type="text"], textarea, select) {
+:is(.section, .window) :is(input[type="text"], input[type="search"], textarea, select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -77,7 +44,7 @@
   font: 600 20px/1.28 var(--head);
   letter-spacing: -0.01em;
 }
-[data-field="canonical"] input {
+[data-field="canonical"] .grow {
   color: var(--green);
 }
 .entries {
@@ -98,14 +65,7 @@
   gap: 6px;
   min-width: 0;
 }
-.field-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 12px;
-}
-.field-top label,
+:is(.field, .field-top) > label,
 .window-label,
 .save-form > label,
 .colour-field > label,
@@ -131,7 +91,7 @@
   color: var(--warn);
   font-weight: 500;
 }
-.field-issue .act {
+:is(.field-issue, .meter) .act {
   display: inline;
   min-height: 0;
   padding: 0;
@@ -140,10 +100,6 @@
 .meter {
   display: grid;
   gap: 6px;
-  margin-top: -12px;
-  color: var(--soft);
-  font-size: 14px;
-  line-height: 1.42;
   font-variant-numeric: tabular-nums;
 }
 .meter[data-status="long"] {

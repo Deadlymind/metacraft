@@ -80,7 +80,7 @@ export function MakerWindow({ project, design, logo, onDesign, onLogo, onUse, on
               <ImageDown size={18} aria-hidden="true" />
               Download PNG
             </button>
-            <button type="button" className="icon-btn" aria-label="Copy the picture" title="Copy the picture" onClick={() => void copy(draw(), t("Copied the picture."))}>
+            <button type="button" className="icon-btn" aria-label={t("Copy the picture")} title={t("Copy the picture")} onClick={() => void copy(draw(), t("Copied the picture."))}>
               <ClipboardCopy size={20} aria-hidden="true" />
             </button>
             <SendMenu like={{ name: "picture.png", type: "image/png" }} make={async () => [await draw()]} className="icon-btn" iconSize={20} iconOnly />

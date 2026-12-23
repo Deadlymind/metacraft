@@ -126,12 +126,29 @@
 .line:focus-within {
   box-shadow: inset 0 0 0 3px var(--strand);
 }
-.line[data-strand="address"] input {
+.line[data-strand="address"] .grow {
   color: var(--green);
   font-size: 16px;
+  line-height: 1.35;
   text-align: start;
 }
-.line-title .sheet-picture {
+.line-title .grow {
+  color: var(--link);
+  font: 600 25px/1.18 var(--head);
+  letter-spacing: -0.015em;
+}
+.line-picture {
+  padding-top: 0;
+}
+.line-picture > label {
+  margin-top: 8px;
+}
+.line-picture .grow,
+.line[data-strand="text"] .grow {
+  font-size: 16px;
+  line-height: 1.42;
+}
+.sheet-picture {
   position: relative;
   display: block;
   width: calc(100% + 36px);
@@ -177,7 +194,7 @@
     row-gap: 38px;
     align-items: start;
     justify-content: center;
-    padding: 28px var(--side) 56px;
+    padding: 28px var(--gutter) 56px;
   }
   .stage > :not(.threads) {
     margin-inline-start: 0;
@@ -237,8 +254,16 @@
   .stage-note {
     grid-area: note;
   }
+  /* As wide as the result above it, so that no thread runs across its remark. */
+  .reader-tab .strip {
+    max-width: 640px;
+  }
   .intro h1 {
     max-width: 6.4em;
     font-size: clamp(56px, 6.8vw, 116px);
+  }
+  .intro p {
+    margin: 22px 0 28px;
+    font-size: 20px;
   }
 }

@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import { renderHead } from "@/lib/meta/outputs";
+import { buildPreset, presets } from "@/lib/meta/presets";
+import type { Project } from "@/lib/meta/types";
+import { gradeEssay, isPrivateAddress, weights } from "./grade";
+import { flawedHead } from "./sample";
+import { sheetOf, toCorrect } from "./sheet";
+
+const good = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Apologise to a Cat You Have Stepped On</title>
+  <meta name="description" content="Sit down, look away and blink slowly. What a cat makes of it, and why the treat comes last and not first.">
+  <link rel="canonical" href="https://example.com/cats/">
+  <link rel="icon" href="/favicon.ico">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to apologise to a cat">
+  <meta property="og:description" content="Sit down, look away and blink slowly.">
+  <meta property="og:url" content="https://example.com/cats/">
+  <meta property="og:site_name" content="Small Regrets">
+  <meta property="og:image" content="https://example.com/cat.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A grey cat looks away">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How to apologise to a cat"}</script>
+</head>
+<body><h1>Hello</h1></body>
+</html>`;
+const remarks = (html: string) => gradeEssay(html).marks.filter(({ tone }) => tone !== "good").map(({ id, tone, line }) => `${line} ${tone} ${id.replace(/-\d+(-\d+)?$/, "")}`);
+const swap = (from: string, to: string) => {
+  expect(good.split(from)).toHaveLength(2);
+  return good.replace(from, () => to);
+};
+
+describe("marking a head", () => {
+  it("gives a hundred points in all, and all of them to a head without mistakes", () => {
+    expect(Object.values(weights).reduce((sum, one) => sum + one, 0)).toBe(100);
+    const essay = gradeEssay(good);
+    expect([essay.score, essay.gaps, remarks(good)]).toEqual([100, [], []]);
+  });
+  it("finds the mistakes of the sample in their lines", () => {
+    const essay = gradeEssay(flawedHead);
+    expect(remarks(flawedHead)).toEqual(["2 wrong lang", "5 doubt title", "7 doubt keywords", "8 wrong indexable", "9 wrong canonical", "11 wrong ogImage", "12 wrong head", "13 wrong twice-description", "19 wrong data"]);
+    expect(essay.gaps.map(({ id }) => id)).toEqual(["viewport", "ogDescription", "ogImageSize", "ogImageAlt", "ogUrl", "ogType", "siteName", "card", "icon"]);
+    // Counted by hand: 100, less 65 for what is listed above.
+    expect(essay.score).toBe(35);
+  });
+  it("marks exactly the words that get lost", () => {
+    const lost = gradeEssay(swap("How to Apologise to a Cat You Have Stepped On<", "How to Apologise to a Cat You Have Just Stepped On &amp; Other Small Regrets<")).marks.find(({ id }) => id === "title");
+    expect(lost?.tone).toBe("doubt");
+    const html = swap("How to Apologise to a Cat You Have Stepped On<", "How to Apologise to a Cat You Have Just Stepped On &amp; Other Small Regrets<");
+    expect(html.slice(lost?.from, lost?.to)).toBe("Small Regrets");
+  });
+  it("gives the heads that MetaCraft writes full marks but for what their pages leave out", () => {
+    for (const { id } of presets) {
+      const project = buildPreset(id) as Project;
+      const essay = gradeEssay(`<html lang="${project.meta.lang}">\n${renderHead(project)}`);
+      expect(essay.marks.filter(({ tone }) => tone === "wrong")).toEqual([]);
+      expect(essay.score).toBeGreaterThanOrEqual(90);
+    }
+  });
+});
+
+describe("what is allowed is not marked", () => {
+  it.each([
+    ["two robots tags, whose rules add up", "<link rel=\"icon\"", '<meta name="robots" content="max-snippet:50"><meta name="robots" content="noimageindex"><link rel="icon"'],
+    ["a description that starts with a quotation", 'content="Sit down, look away and blink slowly. What', 'content="“Sit down”, look away and blink slowly. What'],
+    ["structured data in the body", "<h1>Hello</h1>", '<h1>Hello</h1><script type="application/ld+json">{"@type":"Article"}</script>'],
+    ["an old way to name the letters", '<meta charset="utf-8">', '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">'],
+    ["a language in capitals or with an extension", 'lang="en"', 'lang="DE-de-u-co-phonebk"'],
+    ["tags between the head and the body", "</head>", '</head><meta name="author" content="Nell Quill">'],
+    ["several pictures", '<meta property="og:image:width"', '<meta property="og:image" content="https://example.com/b.jpg"><meta property="og:image:width"'],
+    ["card tags written with property", '<meta name="twitter:card"', '<meta property="twitter:card"'],
+    ["an icon with a script beside it", '<link rel="icon"', '<script async src="/a.js"></script><noscript><link rel="stylesheet" href="/a.css"></noscript><link rel="icon"'],
+  ])("%s", (_, from, to) => {
+    expect(remarks(swap(from, to))).toEqual([]);
+    expect(gradeEssay(swap(from, to)).score).toBe(100);
+  });
+});
+
+describe("what is wrong is marked", () => {
+  it.each([
+    ["an address in the body", ["</head>\n<body>", '</head>\n<body><link rel="canonical" href="https://example.com/b/">'], ["22 wrong below", '22 wrong twice-rel="canonical"'], 92],
+    ["curly quotation marks around a value", ['content="Small Regrets"', "content=“Small Regrets”"], ["14 wrong curly"], 100],
+    ["an old encoding", ['charset="utf-8"', 'charset="iso-8859-1"'], ["4 doubt charset"], 98],
+    ["a page nobody can zoom", ["initial-scale=1", "initial-scale=1, maximum-scale=1"], ["5 doubt viewport"], 98],
+    ["words in the head", ["  <link rel=\"icon\"", "  Hello <link rel=\"icon\""], ["9 wrong head"], 92],
+    ["a script that is never closed", ["</script>", ""], ["20 wrong open", "21 wrong data"], 89],
+    ["a small picture tag with name", ['property="og:type"', 'name="og:type"'], ["10 doubt name"], 100],
+    ["no index", ['<link rel="icon"', '<meta name="googlebot" content="none"><link rel="icon"'], ["9 wrong indexable"], 94],
+    ["two addresses that differ", ['property="og:url" content="https://example.com/cats/"', 'property="og:url" content="https://example.com/dogs/"'], ["13 doubt ogUrl"], 98],
+  ] as [string, [string, string], string[], number][])("%s", (_, [from, to], expected, score) => {
+    const html = swap(from, to);
+    expect(remarks(html)).toEqual(expected);
+    expect(gradeEssay(html).score).toBe(score);
+  });
+  it("addresses that only the author can open", () => {
+    expect(["http://localhost:3000/", "https://192.168.0.4/a", "http://127.0.0.1", "https://shop.test/", "https://example.com/", "https://10.example.com/"].map(isPrivateAddress)).toEqual([true, true, true, true, false, false]);
+  });
+});
+
+describe("the corrected sheet", () => {
+  it("shows the text letter by letter", () => {
+    const rows = sheetOf(gradeEssay(flawedHead));
+    const shown = rows.flatMap((row) => ("pieces" in row ? [row.pieces.map(({ text }) => text).join("")] : []));
+    expect(shown).toEqual(flawedHead.trimEnd().split("\n").slice(0, shown.length));
+    expect(shown.length).toBeGreaterThan(20);
+  });
+  it("leaves out a long body, but shows a late tag in it", () => {
+    const html = `<title>a</title></head><body>\n${"<p>x</p>\n".repeat(50)}<link rel="canonical" href="https://example.com/">\n${"<p>x</p>\n".repeat(50)}`;
+    const rows = sheetOf(gradeEssay(html));
+    expect(rows.length).toBeLessThan(12);
+    expect(rows.some((row) => "marks" in row && row.marks.some(({ id }) => id.startsWith("below")))).toBe(true);
+    expect(rows.some((row) => "skipped" in row && row.skipped.startsWith("48"))).toBe(true);
+  });
+  it("counts everything that is left to do", () => {
+    expect(toCorrect(gradeEssay(flawedHead))).toBe(18);
+    expect(toCorrect(gradeEssay(good))).toBe(0);
+  });
+  it("survives an empty field and plain words", () => {
+    // Nothing is wrong with a language, a second title or a noindex that is not there.
+    expect(gradeEssay("").score).toBe(weights.head + weights.lang + weights.indexable + weights.once);
+    expect(sheetOf(gradeEssay("hello there")).length).toBe(1);
+  });
+});

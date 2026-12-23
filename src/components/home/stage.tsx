@@ -1,7 +1,7 @@
 "use client";
 import { ImageUp, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
 import { Grow } from "@/components/form/fields";
@@ -76,8 +76,6 @@ function layThreads(stage: HTMLElement): { threads: Thread[]; width: number; hei
   return { threads, width: own.width, height: own.height };
 }
 
-const useSafeLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
 const sample = buildPreset(sampleId) as Project;
 
 export type Page = { project: Project; picture: LocalPicture | null };
@@ -96,7 +94,7 @@ export function Stage({ page, onPage }: { page: Page; onPage: (page: Page) => vo
   const { meta } = project;
   const shown = { url, address: meta.ogImage, alt: meta.ogImageAlt };
 
-  useSafeLayoutEffect(() => {
+  useLayoutEffect(() => {
     const element = stage.current;
     if (!element) return;
     let frame = 0;
@@ -168,7 +166,7 @@ export function Stage({ page, onPage }: { page: Page; onPage: (page: Page) => vo
         {intake.field}
         <div className="line" data-strand="address">
           <label htmlFor="page-address">Address</label>
-          <input id="page-address" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} dir="ltr" value={meta.canonical} data-user-content="" onChange={(event) => change("address", { canonical: event.target.value })} placeholder="https://" />
+          <Grow id="page-address" single inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} dir="ltr" value={meta.canonical} data-user-content="" onChange={(canonical) => change("address", { canonical })} placeholder="https://" />
         </div>
         <div className="line line-picture" data-strand="picture">
           <button type="button" className="sheet-picture" onClick={intake.pick} aria-label={t("Choose another picture")}>

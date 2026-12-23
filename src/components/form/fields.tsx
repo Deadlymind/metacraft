@@ -20,18 +20,16 @@ export function Grow({ value, onChange, single, className, ...rest }: { value: s
 export type Strand = "title" | "text" | "address" | "picture" | "none";
 
 /** A field as a line of writing: its name above, a coloured line below. The colour says what the text becomes. */
-export function Field({ name, hint, strand = "none", aside, issue, children }: { name: string; hint?: ReactNode; strand?: Strand; aside?: ReactNode; issue?: ReactNode; children: (ids: { id: string; "aria-describedby"?: string }) => ReactNode }) {
+export function Field({ name, hint, strand = "none", meter, issue, children }: { name: string; hint?: ReactNode; strand?: Strand; meter?: ReactNode; issue?: ReactNode; children: (ids: { id: string; "aria-describedby"?: string }) => ReactNode }) {
   const id = useId();
-  const described = hint || issue ? `${id}-hint` : undefined;
+  const described = meter || hint || issue ? `${id}-hint` : undefined;
   return (
     <div className="field" data-strand={strand}>
-      <span className="field-top">
-        <label htmlFor={id}>{name}</label>
-        {aside}
-      </span>
+      <label htmlFor={id}>{name}</label>
       {children({ id, "aria-describedby": described })}
-      {hint || issue ? (
+      {described ? (
         <span id={described} className="field-hint">
+          {meter}
           {issue ?? hint}
         </span>
       ) : null}

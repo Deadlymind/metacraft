@@ -1,6 +1,4 @@
 .ledger {
-  max-width: 1360px;
-  margin-inline: auto;
   border-top: 2px solid var(--ink);
 }
 .ledger > li {
@@ -181,7 +179,6 @@
   font-size: 16px;
 }
 .many .ledger {
-  max-width: none;
   margin-inline: var(--side);
 }
 .many-none {

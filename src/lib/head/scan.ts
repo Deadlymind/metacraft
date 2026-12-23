@@ -22,7 +22,9 @@ export type Part = {
   attributes: Attribute[];
   /** What stands between the tags of a title, script, style and the like, or the text itself. */
   text: string;
+  /** Where it stands. Written with `&amp;` and the like it may be longer than `text`. */
   textFrom: number;
+  textTo: number;
   from: number;
   to: number;
   /** A quotation mark or a closing tag is missing, so it reaches further than it should. */
@@ -77,7 +79,7 @@ function attributesOf(html: string, start: number): { list: Attribute[]; to: num
 
 export function scan(html: string): Part[] {
   const parts: Part[] = [];
-  const add = (part: Partial<Part> & Pick<Part, "kind" | "from" | "to">) => parts.push({ name: "", attributes: [], text: "", textFrom: part.from, unclosed: false, ...part });
+  const add = (part: Partial<Part> & Pick<Part, "kind" | "from" | "to">) => parts.push({ name: "", attributes: [], text: "", textFrom: part.from, textTo: part.to, unclosed: false, ...part });
   let at = 0;
   let text = 0;
   const words = (to: number) => {
@@ -90,7 +92,7 @@ export function scan(html: string): Part[] {
       words(start);
       const end = html.indexOf("-->", start + 4);
       at = end < 0 ? html.length : end + 3;
-      add({ kind: "comment", from: start, to: at, text: html.slice(start + 4, end < 0 ? html.length : end), textFrom: start + 4, unclosed: end < 0 });
+      add({ kind: "comment", from: start, to: at, text: html.slice(start + 4, end < 0 ? html.length : end), textFrom: start + 4, textTo: end < 0 ? at : end, unclosed: end < 0 });
       text = at;
       continue;
     }
@@ -122,7 +124,7 @@ export function scan(html: string): Part[] {
       const found = end.exec(html);
       const inside = html.slice(to, found ? found.index : html.length);
       at = found ? end.lastIndex : html.length;
-      add({ kind: "open", name, attributes: list, from: start, to: at, text: name === "title" || name === "textarea" ? decode(inside) : inside, textFrom: to, unclosed: !found });
+      add({ kind: "open", name, attributes: list, from: start, to: at, text: name === "title" || name === "textarea" ? decode(inside) : inside, textFrom: to, textTo: to + inside.length, unclosed: !found });
     } else {
       at = to;
       add({ kind: "open", name, attributes: list, from: start, to, unclosed });

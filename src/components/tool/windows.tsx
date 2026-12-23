@@ -8,10 +8,10 @@ import { EssayDesk, type DeskState } from "@/components/essay/essay";
 import { escapeAttr } from "@/lib/meta/escape";
 import { checkReturn, languageLinks } from "@/lib/meta/languages";
 import { buildPreset, presets } from "@/lib/meta/presets";
-import { loadProjects, type SavedProject } from "@/lib/meta/storage";
+import type { SavedProject } from "@/lib/meta/shelf";
 import type { Project } from "@/lib/meta/types";
 import { type Earlier, loadEarlier } from "@/state/earlier";
-import { deleteWork, openWork, saveWork } from "@/state/projects";
+import { deleteWork, loadProjects, openWork, saveWork } from "@/state/projects";
 import type { Work } from "@/state/work";
 import { Window } from "./window";
 
@@ -59,30 +59,30 @@ const titleOf = (project: Project): string => project.meta.title.trim();
 export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work; onOpen: (work: Work, name: string) => void; onNamed: (name: string) => void; onClose: () => void }) {
   const id = useId();
   const [name, setName] = useState(work.name || titleOf(work.project).slice(0, 80));
-  const [list, setList] = useState<SavedProject[]>(loadProjects);
+  const [filter, setFilter] = useState("");
+  /** Null until it has been read. */
+  const [list, setList] = useState<SavedProject[] | null>(null);
   const [earlier, setEarlier] = useState<Earlier[]>([]);
   useEffect(() => {
     let active = true;
+    loadProjects().then((found) => active && setList(found));
     loadEarlier().then((found) => active && setEarlier(found));
     return () => {
       active = false;
     };
   }, []);
+  const full = () => toast.error(t("The storage of this browser is full or switched off, so nothing was saved."));
   const store = (event: FormEvent) => {
     event.preventDefault();
     const own = name.trim() || t("Untitled project");
-    saveWork(own, work, Date.now()).then((saved) => {
-      if ("refused" in saved) {
-        toast.error(saved.refused === "full" ? t("The list holds 50 projects. Delete one first.") : t("The storage of this browser is full or switched off, so nothing was saved."));
-        return;
-      }
-      const { undo } = saved;
-      setList(saved.list);
+    saveWork(own, work, Date.now()).then(({ list: saved, replaced, undo }) => {
+      setList(saved);
       onNamed(own);
-      toast.success(saved.replaced ? t("Saved in place of the older “{name}”.", { name: own }) : t("Saved “{name}” in this browser.", { name: own }), { action: { label: "Undo", onClick: () => void undo().then(setList) } });
-    });
+      toast.success(replaced ? t("Saved in place of the older “{name}”.", { name: own }) : t("Saved “{name}” in this browser.", { name: own }), { action: { label: "Undo", onClick: () => void undo().then(setList, full) } });
+    }, full);
   };
-  const known = list.some((one) => one.name.toLowerCase() === name.trim().toLowerCase());
+  const known = list?.some((one) => one.name.toLowerCase() === name.trim().toLowerCase());
+  const shown = list && filter.trim() ? list.filter((one) => one.name.toLowerCase().includes(filter.trim().toLowerCase())) : list;
   return (
     <Window title="Projects" onClose={onClose}>
       <form className="save-form" onSubmit={store}>
@@ -95,9 +95,15 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
         </span>
         {known ? <p>There is a project with this name. Saving replaces it.</p> : null}
       </form>
-      {list.length ? (
+      {list && list.length > 7 ? (
+        <span className="project-search">
+          <label htmlFor={`${id}-search`}>Find a project</label>
+          <input id={`${id}-search`} type="search" dir="auto" value={filter} onChange={(event) => setFilter(event.target.value)} />
+        </span>
+      ) : null}
+      {shown?.length ? (
         <ul className="projects">
-          {list.map((project) => (
+          {shown.map((project) => (
             <li key={project.id}>
               <button type="button" className="project-open" onClick={() => void openWork(project).then((opened) => onOpen(opened, project.name))}>
                 <b dir="auto" data-user-content="" translate="no">
@@ -113,8 +119,8 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
                 onClick={() =>
                   void deleteWork(project).then(({ list: left, undo }) => {
                     setList(left);
-                    toast.success(t("Deleted “{name}”.", { name: project.name }), { action: { label: "Undo", onClick: () => void undo().then(setList) } });
-                  })
+                    toast.success(t("Deleted “{name}”.", { name: project.name }), { action: { label: "Undo", onClick: () => void undo().then(setList, full) } });
+                  }, full)
                 }
               >
                 <Trash2 size={18} aria-hidden="true" />
@@ -123,7 +129,7 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
           ))}
         </ul>
       ) : (
-        <p className="window-lead">Nothing saved yet.</p>
+        <p className="window-lead">{!list ? "Reading the list…" : list.length ? "No project has this in its name." : "Nothing saved yet."}</p>
       )}
       {earlier.length ? (
         <>
@@ -143,7 +149,7 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
           </ul>
         </>
       ) : null}
-      <p className="window-foot">Saved in this browser&apos;s local storage. Nothing is sent anywhere, and clearing site data removes them.</p>
+      <p className="window-foot">Projects stay in this browser until the data of this site is cleared. Those that you save in the classic design turn up here too.</p>
     </Window>
   );
 }

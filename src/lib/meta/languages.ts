@@ -17,6 +17,9 @@ const countries = new Set(
 );
 const isLanguage = (code: string) => languages.has(code.toLowerCase());
 
+/** Whether a `lang` has the form of BCP 47, in which capitals do not matter: `de`, `en-GB`, `zh-Hant-TW`, `de-DE-u-co-phonebk`. */
+export const isLanguageTag = (value: string): boolean => /^[a-z]{2,3}(-[a-z\d]{1,8})*$/i.test(value.trim());
+
 /** What is wrong with an hreflang value, or null when search engines can read it. */
 export function languageFault(value: string): { text: string; better?: string } | null {
   const code = value.trim();
@@ -39,9 +42,10 @@ export function languageLinks({ meta, languages: { items, fallback } }: Project)
   if (!others.length && !fallback.trim()) return [];
   const origin = originOf(meta.canonical);
   const full = (url: string) => resolveUrl(url, origin) || url;
-  const own = { lang: meta.lang.trim() || "en", url: meta.canonical.trim(), self: true };
+  const own = { lang: meta.lang.trim(), url: meta.canonical.trim(), self: true };
   return [
-    ...(own.url ? [own] : []),
+    // A version whose language nobody has named cannot name itself.
+    ...(own.url && own.lang ? [own] : []),
     ...others.filter(({ lang }) => lang.toLowerCase() !== own.lang.toLowerCase()).map(({ lang, url }) => ({ lang, url: full(url), self: false })),
     ...(fallback.trim() ? [{ lang: "x-default", url: full(fallback.trim()), self: false }] : []),
   ];

@@ -1,9 +1,12 @@
 // Finds the place where a piece of JSON goes wrong. Browsers word this differently, and some name no place at all.
-export type Fault = "comma-extra" | "comma-missing" | "colon-missing" | "quote-open" | "quote-curly" | "quote-single" | "name-bare" | "comment" | "value" | "end-missing" | "after-end" | "empty" | "escape" | "break";
+export type Fault = "comma-extra" | "comma-missing" | "colon-missing" | "quote-open" | "quote-curly" | "quote-single" | "name-bare" | "comment" | "value" | "end-missing" | "after-end" | "empty" | "escape" | "break" | "space";
 
 export type JsonFault = { at: number; fault: Fault };
 
-const blank = /[\s\ufeff]/;
+/** The only four signs that JSON takes as a space. */
+const blank = /[ \t\n\r]/;
+/** What looks like one, and often comes along when code is copied from a web page. */
+const strange = /[\s\u200b-\u200f\u2060\ufeff]/;
 const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 
 class Stop extends Error {
@@ -21,6 +24,7 @@ export function jsonFault(text: string): JsonFault | null {
   let at = 0;
   const skip = () => {
     while (at < text.length && blank.test(text[at])) at += 1;
+    if (at < text.length && strange.test(text[at])) throw new Stop(at, "space");
     if (text.startsWith("//", at) || text.startsWith("/*", at) || text.startsWith("<!--", at)) throw new Stop(at, "comment");
   };
   const string = () => {

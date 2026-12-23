@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Stack_Sans_Headline, Stack_Sans_Text } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/site/providers";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { site } from "@/lib/site";
 import { LanguageRuntime } from "./language";
@@ -34,6 +35,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${headline.variable} ${text.variable}`}>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Providers>{children}</Providers>

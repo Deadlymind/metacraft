@@ -21,8 +21,12 @@ export function separatorOf(text: string): string {
     const perLine: number[] = [];
     let quoted = false;
     let count = 0;
+    let before = "\n";
     for (const letter of text.slice(0, 20000)) {
-      if (letter === '"') quoted = !quoted;
+      // Only a quotation mark at the start of a cell opens one. The others belong to the text, as in 5".
+      const opens = before === "\n" || (signs as readonly string[]).includes(before);
+      if (letter !== " ") before = letter;
+      if (letter === '"' && (quoted || opens)) quoted = !quoted;
       else if (!quoted && letter === sign) count += 1;
       else if (!quoted && letter === "\n") {
         perLine.push(count);
@@ -32,7 +36,9 @@ export function separatorOf(text: string): string {
     }
     if (perLine.length < 20 && count) perLine.push(count);
     const first = perLine[0] ?? 0;
-    return first ? first * (perLine.filter((each) => each === first).length / perLine.length) : 0;
+    const even = first ? perLine.filter((each) => each === first).length / perLine.length : 0;
+    // Nobody types a tab into a text, but every sentence may have a comma.
+    return sign === "\t" && even > 0.9 ? Number.MAX_SAFE_INTEGER : first * even;
   });
   const best = Math.max(...counts);
   return best > 0 ? signs[counts.indexOf(best)] : ",";

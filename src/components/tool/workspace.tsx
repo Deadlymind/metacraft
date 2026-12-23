@@ -1,18 +1,18 @@
 "use client";
 import { ArrowDownToLine, Braces, ClipboardCopy, Eye, FileInput, FilePlus2, FolderOpen, GitCompare, ListChecks, Menu, PencilLine, Redo2, Undo2 } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { plural, t } from "@/i18n";
-import { copy, SendMenu, save, toast, useCommands, useDraft, useHistory, useIntake } from "@/kit";
+import { copy, fromClassic, SendMenu, save, toast, useClassicWork, useCommands, useDraft, useHistory, useIntake } from "@/kit";
 import { type DeskState, emptyDesk, readDesk } from "@/components/essay/essay";
 import { flawedHead } from "@/lib/essay/sample";
 import { readHead } from "@/lib/head/read";
 import { audit, fixAll, type Issue, type Section } from "@/lib/meta/audit";
+import { classicPage } from "@/lib/meta/classic";
 import { withMeta } from "@/lib/meta/edit";
 import { fromHead, hasTags } from "@/lib/meta/import";
 import { type OutputId, outputOf, outputs, renderHead } from "@/lib/meta/outputs";
 import { buildPreset, exampleProject, localizedProject, presets } from "@/lib/meta/presets";
-import { forgetOldDraft, oldDraft } from "@/lib/meta/storage";
-import type { Project, SchemaKind } from "@/lib/meta/types";
+import { coerceProject, type Project, type SchemaKind } from "@/lib/meta/types";
 import { type ReaderId, readingOf, remarks } from "@/lib/readers/model";
 import { buildJsonLd } from "@/lib/schema/build";
 import { keepEarlier } from "@/state/earlier";
@@ -86,6 +86,8 @@ export function Workspace() {
   const [remote, setRemote] = useState<Remote | null>(null);
   const [jump, setJump] = useState<{ field: string; count: number } | null>(null);
   const [today] = useState(() => dayOf(new Date()));
+  /** Set once everything is open that the address or another page asked for. "same" is the page of the classic design as it came. */
+  const [begun, setBegun] = useState<"same" | "own" | null>(null);
   const width = useSyncExternalStore(watchWidth, widthNow, () => "wide" as const);
 
   const project = useMemo(() => localizedProject(work.project, lang), [work.project, lang]);
@@ -178,7 +180,7 @@ export function Workspace() {
   const pickPicture = useRef<HTMLInputElement>(null);
   const pickHtml = useRef<HTMLInputElement>(null);
 
-  // Once the draft is there: a page from the home page, an example from a link, or the draft of the first version.
+  // Once the draft is there: a page from the home page, or an example from a link.
   const begin = useRef<() => void>(() => undefined);
   useEffect(() => {
     begin.current = () => {
@@ -190,12 +192,7 @@ export function Workspace() {
       }
       const chosen = localStorage.getItem(formatKey);
       if (outputs.some(({ id }) => id === chosen)) setFormat(chosen as OutputId);
-      const old = draft.savedAt === null ? oldDraft() : null;
-      const before = old ? workOf(old) : draft.savedAt === null ? null : work;
-      if (before && old) {
-        doc.reset(before);
-        setOpened(true);
-      }
+      const before = draft.savedAt === null ? null : work;
       void take().then((found) => {
         if (found) {
           const next = workOf(found.project, { picture: found.picture, before: found.before ?? "" });
@@ -210,16 +207,29 @@ export function Workspace() {
         else if (blank !== null) openBlank(before);
         else if (load !== null) setOpen("import");
         for (const file of early.current.splice(0)) receive(file);
+        const same = before && !before.picture && !fromClassic("page", [JSON.stringify(before.project)], String).news.length;
+        setBegun(same && !found && !preset && blank === null ? "same" : "own");
       });
     };
   });
   useEffect(() => {
     if (draft.ready) begin.current();
   }, [draft.ready]);
-  // The first version kept its draft elsewhere. It goes once the new place holds it.
-  useEffect(() => {
-    if (draft.savedAt !== null && !draft.pending) forgetOldDraft();
-  }, [draft.savedAt, draft.pending]);
+  // With nothing of its own open, this design goes on with the page of the classic one. Otherwise it offers that page.
+  useClassicWork("page", {
+    ready: begun !== null,
+    empty: !started || begun === "same",
+    read: () => {
+      const page = classicPage();
+      return page && JSON.stringify(page);
+    },
+    open: (text) => {
+      const next = workOf(coerceProject(JSON.parse(text)));
+      if (started) return replace(next, t("The page from the classic design is open."));
+      doc.reset(next);
+      setOpened(true);
+    },
+  });
 
   const go = (to: Section, field: string) => {
     setSection(to);
@@ -284,10 +294,24 @@ export function Workspace() {
   const beside = besides[section];
   const words = beside ? remarks(reading) : null;
   const current: "page" | "readers" | Side = width === "wide" || view === "side" ? side : view === "page" && width === "medium" ? "readers" : view;
+  // On a phone the views follow each other in the same window. Each one opens at its top, and later where it was left.
+  const sheet = useRef<HTMLElement>(null);
+  const places = useRef<{ at: string; of: Record<string, number> }>({ at: "", of: {} });
+  useLayoutEffect(() => {
+    if (width !== "small" || !sheet.current) return;
+    const { at, of } = places.current;
+    if (at && at !== current) scrollTo(0, of[current] ?? Math.min(scrollY, sheet.current.offsetTop));
+    places.current.at = current;
+    const note = () => {
+      of[current] = scrollY;
+    };
+    addEventListener("scroll", note, { passive: true });
+    return () => removeEventListener("scroll", note);
+  }, [current, width]);
   const saved = draft.refused ? "Not saved" : draft.pending ? "Saving…" : draft.savedAt !== null && started ? "Saved" : started ? "" : "Example";
 
   return (
-    <main id="content" className="work" data-view={view} data-side={side}>
+    <main id="content" ref={sheet} className="work" data-view={view} data-side={side}>
       <h1 className="hidden-text">Generator</h1>
       {intake.field}
       <input

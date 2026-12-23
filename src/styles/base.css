@@ -17,6 +17,9 @@
   --plain: Arial, "Liberation Sans", Arimo, Helvetica, sans-serif;
   --code: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
   --side: clamp(16px, 2.2vw, 40px);
+  /* The widest a page gets, and what is left beside it: the same edge for the header and every part below. */
+  --page: 1506px;
+  --gutter: max(var(--side), calc((100% - var(--page)) / 2));
 
   --k-paper: var(--paper);
   --k-ink: var(--ink);
@@ -75,6 +78,28 @@ body {
 }
 main {
   flex: 1 0 auto;
+}
+/* A field that is as tall as its text: a hidden copy of the text gives it its height. */
+.grow {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.grow::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.grow > textarea {
+  resize: none;
+  overflow: hidden;
+}
+.grow > textarea,
+.grow::after {
+  grid-area: 1 / 1;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
 }
 h1,
 h2,
@@ -155,7 +180,7 @@ code {
   align-items: center;
   gap: 28px;
   min-height: 60px;
-  padding: 8px var(--side);
+  padding: 8px var(--gutter);
 }
 .skip {
   position: absolute;
@@ -220,8 +245,8 @@ code {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 3px;
@@ -235,18 +260,20 @@ code {
   opacity: 0.38;
   cursor: default;
 }
-.pages-button {
+.pages-button,
+.pages .ld-design-row {
   display: none;
 }
 .dark .sun,
 :root:not(.dark) .moon {
   display: none;
 }
-@media (max-width: 859px) {
+@media (max-width: 999px) {
   .pages-button {
     display: inline-grid;
   }
-  .pages:not(:popover-open) {
+  .pages:not(:popover-open),
+  .tools .ld-design {
     display: none;
   }
   .pages:popover-open {
@@ -266,14 +293,27 @@ code {
     padding: 11px 14px;
     font-size: 18px;
   }
+  .pages:popover-open .ld-design-row {
+    display: flex;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+}
+/* The generator and the table use the whole window. */
+:root:has(.work, .many) .top {
+  padding-inline: var(--side);
 }
 @media (max-width: 620px) {
-  .top {
+  .top,
+  :root:has(.work, .many) .top {
     gap: 6px;
     padding-inline: 12px;
   }
   .tools {
     gap: 0;
+  }
+  .tools .icon-btn {
+    width: 40px;
   }
 }
 @media (max-width: 379px) {
@@ -291,7 +331,7 @@ code {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px 40px;
-  padding: 26px var(--side) 32px;
+  padding: 26px var(--gutter) 32px;
   font-size: 16px;
 }
 .bottom ul {

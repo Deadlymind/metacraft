@@ -2,10 +2,10 @@
 // The points are ours. No search engine and no network publishes such a score.
 import { t } from "@/i18n";
 import { attribute, type Part } from "@/lib/head/scan";
-import { charsets, everything, type Found, type Head, jsonBlocks, links, metas, readHead, strayInNoscript, titles, type Value } from "@/lib/head/read";
+import { charsets, everything, type Found, type Head, isJsonLd, jsonBlocks, links, metas, readHead, strayInNoscript, titles, type Value } from "@/lib/head/read";
 import { type Fault, jsonFault } from "@/lib/head/json";
 import { checkNode, familyOf, nodesOf, typesOf } from "@/lib/schema/check";
-import { languageFault } from "@/lib/meta/languages";
+import { isLanguageTag, languageFault } from "@/lib/meta/languages";
 import { descriptionReport, titleReport } from "@/lib/meta/lengths";
 import { robotsRules } from "@/lib/meta/import";
 import { isAbsoluteUrl, parseUrl, plainUrl } from "@/lib/meta/url";
@@ -85,6 +85,7 @@ const faults: Record<Fault, string> = {
   empty: "This block of structured data is empty.",
   escape: "A backslash needs a letter after it that JSON knows, or a second backslash.",
   break: "A line break inside a text. Write it as \\n.",
+  space: "An odd space that JSON does not know. They come along when code is copied from a web page. Delete it and type a new one.",
 };
 export const faultText = (fault: Fault): string => t(faults[fault]);
 
@@ -119,15 +120,23 @@ export function gradeEssay(html: string): Essay {
     mark(`open-${part.from}`, "wrong", { from: part.from, to: Math.min(part.to, part.from + 40) }, t("<{name}> is never closed, so it swallows everything after it.", { name: part.name || "!--" }));
     points.head = Math.min(points.head, 2);
   }
+  // Tags that stand in the body of the page. Structured data may.
+  const below = end.why === "closed" || end.why === "body" ? late.filter((part) => head.body !== null && part.from >= head.body && !isJsonLd(part)) : [];
+  if (below.length) points.head = Math.min(points.head, 3);
+  for (const part of below.slice(0, 4)) mark(`below-${part.from}`, "wrong", range(part), t("This stands in the body of the page. Most readers look for it only in the head."));
   for (const part of everything(head)) {
-    const curly = part.attributes.find(({ value }) => /^[“”„«»]/.test(value));
+    // Inside straight quotation marks a curly one is part of the text.
+    const curly = part.attributes.find(({ value, valueFrom }) => /^[“”„«»]/.test(value) && !/["']/.test(html.charAt(valueFrom - 1)));
     if (curly) mark(`curly-${part.from}`, "wrong", { from: curly.from, to: curly.to }, t("Curly quotation marks. HTML wants straight ones, or the value is cut at its first space."));
   }
 
   // The letters, the screen, the language
   const [charset] = charsets(head);
   if (!charset) gap("charset", '<meta charset="utf-8">', t("Without it, accents and emoji can turn into odd signs."));
-  else if (new TextEncoder().encode(html.slice(0, charset.to)).length > 1024) {
+  else if (!/utf-?8/i.test(attribute(charset, "charset") ?? attribute(charset, "content") ?? "")) {
+    points.charset = 1;
+    mark("charset", "doubt", range(charset), t("HTML knows only utf-8 today. Older encodings lose emoji and many letters."));
+  } else if (new TextEncoder().encode(html.slice(0, charset.to)).length > 1024) {
     points.charset = 1;
     mark("charset", "doubt", range(charset), t("Too late: this has to stand within the first 1024 bytes of the page."));
   } else full("charset");
@@ -141,7 +150,7 @@ export function gradeEssay(html: string): Essay {
   if (!head.hasHtml) full("lang");
   else if (!head.lang?.trim()) {
     if (root) mark("lang", "wrong", range(root), t('No language. Write <html lang="en"> so that screen readers pronounce the page correctly.'));
-  } else if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(head.lang.trim())) {
+  } else if (!isLanguageTag(head.lang)) {
     points.lang = 1;
     if (root) mark("lang", "doubt", valueOf(root, "lang"), t("This is not a language tag. Use a form such as en or en-GB."));
   } else {
@@ -156,7 +165,7 @@ export function gradeEssay(html: string): Essay {
   else {
     full("title");
     const report = titleReport(title.value);
-    const where = { from: title.part.textFrom, to: title.part.textFrom + title.part.text.length };
+    const where = { from: title.part.textFrom, to: title.part.textTo };
     if (report.status === "long") {
       points.titleLength = 1;
       mark("title", "doubt", lostIn(html, where, report.lost), t("{width} pixels wide, and there is room for about 580. This part will probably be cut off.", { width: report.px }));
@@ -211,12 +220,13 @@ export function gradeEssay(html: string): Essay {
     { name: "<title>", found: known },
     { name: 'rel="canonical"', found: canonicals },
     { name: "charset", found: charsets(head).map((part) => ({ part, value: "" })) },
-    ...["description", "viewport", "robots", "og:title", "og:description", "og:url", "og:type", "og:site_name", "og:locale", "twitter:card", "twitter:title", "twitter:description", "twitter:site", "twitter:creator"].map((name) => ({ name, found: metas(head, name) })),
+    // Several robots tags are allowed, their rules add up.
+    ...["description", "viewport", "og:title", "og:description", "og:url", "og:type", "og:site_name", "og:locale", "twitter:card", "twitter:title", "twitter:description", "twitter:site", "twitter:creator"].map((name) => ({ name, found: metas(head, name) })),
   ].filter(({ found }) => found.length > 1);
   full("once");
   for (const { name, found } of twice) {
     points.once = Math.max(0, points.once - 3);
-    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), t("“{name}” is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
+    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), name === 'rel="canonical"' ? t("There is already a canonical address in line {line}. When two of them differ, Google may ignore both.", { line: found[0].part.line }) : t("“{name}” is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
   }
 
   // Link cards
@@ -225,10 +235,10 @@ export function gradeEssay(html: string): Essay {
     if (!found) gap(id, tag, text);
     return found;
   };
-  if (og("ogTitle", "og:title", t("Link cards have to guess a title."))) full("ogTitle");
+  if (og("ogTitle", "og:title", t("Link cards fall back to the title of the page, with everything that hangs on it."))) full("ogTitle");
   if (og("ogDescription", "og:description", t("Link cards show no text, or take the first one they find."))) full("ogDescription");
   const picture = metas(head, "og:image", "og:image:url", "og:image:secure_url").find(({ value }) => value);
-  if (!picture) gap("ogImage", '<meta property="og:image" content="https://…">', t("Shared links will have no picture."));
+  if (!picture) gap("ogImage", '<meta property="og:image" content="https://…">', metas(head, "twitter:image", "twitter:image:src").some(({ value }) => value) ? t("Only X reads twitter:image. Everywhere else the link has no picture.") : t("Shared links will have no picture."));
   else {
     const where = valueOf(picture.part, "content");
     if (!isAbsoluteUrl(picture.value)) {
@@ -298,7 +308,7 @@ export function gradeEssay(html: string): Essay {
   }
 
   // Leftovers that cost nothing
-  for (const { part } of metas(head, "keywords")) mark(`keywords-${part.from}`, "doubt", range(part), t("Google does not use this tag. It can go."));
+  for (const { part } of metas(head, "keywords")) mark(`keywords-${part.from}`, "doubt", range(part), t("Google does not use this tag."));
   for (const { part, value } of links(head, "alternate")) {
     const lang = attribute(part, "hreflang");
     if (lang === null) continue;
@@ -308,6 +318,8 @@ export function gradeEssay(html: string): Essay {
   }
 
   const score = Object.values(points).reduce((sum, one) => sum + one, 0);
+  const lost = new Set(below.map((part) => part.from));
+  marks.splice(0, marks.length, ...marks.filter(({ tone, from }) => tone !== "good" || !lost.has(from)));
   marks.sort((a, b) => a.from - b.from || a.to - b.to);
   return { head, marks, gaps, points, score, verdict: verdictOf(score) };
 }

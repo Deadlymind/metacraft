@@ -71,8 +71,10 @@ export function namer(): (wanted: string, ending: string, fallback: string) => s
         .replace(/^[\s.-]+|[\s.-]+$/g, "")
         .slice(0, 60)
         .trim() || fallback;
-    let name = `${clean}.${ending}`;
-    for (let copy = 2; used.has(name.toLowerCase()); copy += 1) name = `${clean}-${copy}.${ending}`;
+    // Windows keeps a few short names for itself, whatever the ending is.
+    const free = /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean) ? `${clean}-${fallback}` : clean;
+    let name = `${free}.${ending}`;
+    for (let copy = 2; used.has(name.toLowerCase()); copy += 1) name = `${free}-${copy}.${ending}`;
     used.add(name.toLowerCase());
     return name;
   };

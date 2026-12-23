@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClearSavedWork } from "@/components/site/clear-saved-work";
+import { DesignNote } from "@/design/DesignSwitch";
 import { site } from "@/lib/site";
 import "@/styles/words.css";
 
@@ -18,6 +19,7 @@ export default function Page() {
 
       <h2>What this browser keeps</h2>
       <p>The page you are working on with its picture, your list of many pages, the projects you save, your language and your light or dark theme. All of it stays in the storage of this browser until you delete it. If you clear the data of this site or use a private window, it is gone.</p>
+      <p>MetaCraft has two designs, a classic and a new one. What you save in the classic design turns up in the new one too. The button below deletes the pages, lists and projects of both. Your language and your theme stay.</p>
       <ClearSavedWork />
 
       <h2>What leaves your device</h2>
@@ -26,12 +28,13 @@ export default function Page() {
       <p>“Hear it” uses only voices that are installed on your device.</p>
       <p>A file that you send to another Loadout app stays in this browser too.</p>
 
-      <h2>No cookies, no counting</h2>
-      <p>There are no cookies, no advertising and no analytics, and the fonts come from this site. You can load a page once, switch off the network and go on working.</p>
+      <h2>Nobody counts or follows you</h2>
+      <p>There are no advertising or tracking cookies and no analytics, and the fonts come from this site. You can load a page once, switch off the network and go on working.</p>
+      <DesignNote />
 
       <h2>See for yourself</h2>
       <p>
-        <a href={site.source}>The source code is public</a>. This page was last changed on 22 December 2026.
+        <a href={site.source}>The source code is public</a>. This page was last changed on 23 December 2026.
       </p>
     </main>
   );

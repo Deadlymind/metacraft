@@ -19,6 +19,8 @@ export type Head = {
   /** Titles, meta and link tags and structured data that come after the end of the head. */
   late: Found[];
   end: HeadEnd;
+  /** Where the body begins, or null when the text stops before it. */
+  body: number | null;
   lineAt: (at: number) => number;
   /** The `lang` of the html element, or null. */
   lang: string | null;
@@ -41,6 +43,7 @@ export function readHead(html: string): Head {
   const parts: Found[] = [];
   const late: Found[] = [];
   let end: HeadEnd | null = null;
+  let body: number | null = null;
   let drawing = 0;
   let lang: string | null = null;
   let hasHtml = false;
@@ -65,12 +68,13 @@ export function readHead(html: string): Head {
       }
       found.late = true;
     }
+    if (body === null && ((part.kind === "open" && !allowed.has(part.name)) || (part.kind === "text" && /\S/.test(part.text)))) body = part.from;
     // A title inside a drawing names the drawing, not the page.
     if (part.name === "svg") drawing = Math.max(0, drawing + (part.kind === "open" && !html.slice(part.from, part.to).endsWith("/>") ? 1 : part.kind === "close" ? -1 : 0));
     // Between </head> and <body> browsers still put these into the head.
     if (part.kind === "open" && !drawing && wanted(part)) late.push(found);
   }
-  return { html, parts, late, end: end ?? { why: "open", at: html.length, line: lineAt(html.length), part: null }, lineAt, lang, hasHtml };
+  return { html, parts, late, end: end ?? { why: "open", at: html.length, line: lineAt(html.length), part: null }, body, lineAt, lang, hasHtml };
 }
 
 /** Every element that says something about the page, in order. */

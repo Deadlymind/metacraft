@@ -5,12 +5,12 @@ import { checkNode } from "@/lib/schema/check";
 import { countLetters } from "@/lib/text/measure";
 import { withFiles, withLanguages, withMeta, withSchema } from "./edit";
 import { readSitemapLines, robotsPath, sitemapEntries, unusablePaths } from "./files";
-import { languageFault, languageLinks } from "./languages";
+import { isLanguageTag, languageFault, languageLinks } from "./languages";
 import { descriptionReport, room, shortened, titleReport, type, withoutSiteName } from "./lengths";
 import { effective, limitOf } from "./tags";
 import type { Project, SchemaKind } from "./types";
 import { isAbsoluteUrl, originOf, parseUrl, plainUrl, resolveUrl, splitLines } from "./url";
-import { guessCurrency, guessDate, guessPrice, isColour, isCurrency, isRealDate } from "./values";
+import { guessCurrency, guessDate, guessPrice, isColour, isCurrency, isRealDate, isRobotsDate } from "./values";
 
 export type IssueLevel = "error" | "warn" | "tip";
 export type Section = "page" | "social" | "picture" | "robots" | "icons" | "languages" | "data" | "files";
@@ -41,7 +41,6 @@ export function localeFor(lang: string): string {
   return language && country ? `${language.toLowerCase()}_${country.toUpperCase()}` : "";
 }
 
-const languageTag = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const handle = /^@[A-Za-z0-9_]{1,15}$/;
 
 export function audit(project: Project, { picture = null, today = "" }: { picture?: ImageFacts | null; today?: string } = {}): Issue[] {
@@ -80,7 +79,7 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   const locale = meta.locale.trim();
   const better = localeFor(lang);
   if (!lang) add("tip", "page", "lang", "none", t("No language set. Add one so the root element can carry a lang attribute."));
-  else if (!languageTag.test(lang)) add("warn", "page", "lang", "form", t('"{lang}" does not look like a language tag. Use a form such as en or en-GB.', { lang }), languageTag.test(lang.replaceAll("_", "-")) ? set(t("Write it as {value}", { value: lang.replaceAll("_", "-") }), { lang: lang.replaceAll("_", "-") }) : undefined);
+  else if (!isLanguageTag(lang)) add("warn", "page", "lang", "form", t('"{lang}" does not look like a language tag. Use a form such as en or en-GB.', { lang }), isLanguageTag(lang.replaceAll("_", "-")) ? set(t("Write it as {value}", { value: lang.replaceAll("_", "-") }), { lang: lang.replaceAll("_", "-") }) : undefined);
   if (locale && !/^[a-z]{2,3}_[A-Z]{2}$/.test(locale)) add("warn", "page", "locale", "form", t('The Open Graph locale should look like en_US (language_TERRITORY), not "{locale}".', { locale }), localeFor(locale) ? set(t("Write it as {value}", { value: localeFor(locale) }), { locale: localeFor(locale) }) : undefined);
   else if (lang && locale && lang.split(/[-_]/)[0].toLowerCase() !== locale.split("_")[0].toLowerCase()) add("warn", "page", "locale", "other", t("The language ({lang}) and the Open Graph locale ({locale}) point to different languages.", { lang, locale }), better ? set(t("Write it as {value}", { value: better }), { locale: better }) : undefined);
   if (meta.themeColor.trim() && !isColour(meta.themeColor)) add("warn", "page", "themeColor", "form", t("The theme colour is not a valid CSS colour."));
@@ -106,10 +105,10 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   if (meta.robotsIndex && meta.maxImagePreview !== "" && meta.maxImagePreview !== "large" && meta.twitterCard === "summary_large_image") add("tip", "robots", "maxImagePreview", "small", t("max-image-preview is not large, so search results may show a small thumbnail even though the social card is large."), set(t("Allow large previews"), { maxImagePreview: "large" }));
   if (meta.noarchive) add("tip", "robots", "noarchive", "old", t("Google no longer keeps cached copies, so noarchive does nothing there. Bing reads it as a rule for AI only until March 2027."), set(t("Write Bing's new rules instead"), { noarchive: false, bingTraining: "disallow", bingGrounding: meta.bingGrounding || "disallow" }));
   const until = meta.unavailableAfter.trim();
-  if (until && !isRealDate(until)) {
+  if (until && !isRobotsDate(until)) {
     const guess = guessDate(until);
     add("error", "robots", "unavailableAfter", "form", t("Write the last day like 2026-12-31. Crawlers ignore a date they cannot read."), guess ? set(t("Write it as {value}", { value: guess }), { unavailableAfter: guess }) : undefined);
-  } else if (until && today && until.slice(0, 10) < today) add("warn", "robots", "unavailableAfter", "past", t("The last day has passed, so search engines drop the page."), set(t("Remove the date"), { unavailableAfter: "" }));
+  } else if (until && today && dayOf(until) < today) add("warn", "robots", "unavailableAfter", "past", t("The last day has passed, so search engines drop the page."), set(t("Remove the date"), { unavailableAfter: "" }));
 
   // The picture
   const [width, height] = [meta.ogImageWidth, meta.ogImageHeight].map((one) => Number(one.trim() || 0));
@@ -183,6 +182,7 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   });
   const links = languageLinks(project);
   if (links.length && !address) add("warn", "languages", "canonical", "languages", t("Every version has to name itself as well. Add the canonical URL of this page."));
+  if (links.length && !lang) add("warn", "languages", "lang", "languages", t("Every version has to name itself as well. Set the language of this page."));
   if (links.length && !languages.fallback.trim()) add("tip", "languages", "languages.fallback", "none", t("There is no address for readers of all other languages (x-default)."), address ? { label: t("Use this page"), apply: (now) => withLanguages(now, { fallback: canonical }) } : undefined);
 
   // Structured data
@@ -217,6 +217,9 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   const order: Record<IssueLevel, number> = { error: 0, warn: 1, tip: 2 };
   return issues.sort((a, b) => order[a.level] - order[b.level]);
 }
+
+/** The calendar day of a date that is written in one of the forms for robots. */
+const dayOf = (value: string): string => (isRealDate(value) ? value.slice(0, 10) : new Date(Date.parse(`${value.replace(/^[a-z]+,? /i, "").replaceAll("-", " ").split(" ").slice(0, 3).join(" ")} UTC`)).toISOString().slice(0, 10));
 
 /** Whether a rule of robots.txt covers this path: `*` stands for anything, `$` for the end. */
 export function blocks(rule: string, path: string): boolean {

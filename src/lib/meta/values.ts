@@ -12,6 +12,19 @@ export function isRealDate(value: string): boolean {
   return !time || (Number(time[1]) < 24 && Number(time[2]) < 60 && Number(time[3] ?? 0) < 60);
 }
 
+/** Any date that ISO 8601 allows and that exists, so also `2026`, `2026-03` and `20260314T1930Z`. */
+export function isIsoDate(value: string): boolean {
+  if (isRealDate(value) || /^\d{4}$|^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return true;
+  const parts = value.match(/^(\d{4})-?(\d{2})-?(\d{2})(?:T(\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,]\d+)?)?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/);
+  return Boolean(parts) && isRealDate(`${parts?.[1]}-${parts?.[2]}-${parts?.[3]}T${parts?.[4] ?? "00"}:${parts?.[5] ?? "00"}:${parts?.[6] ?? "00"}`);
+}
+
+/** The end of a page in search results: ISO 8601, or one of the older ways that Google names as well (RFC 822 and RFC 850). */
+export const isRobotsDate = (value: string): boolean => {
+  const clean = value.trim();
+  return isRealDate(clean) || (/^([a-z]{3,9},? )?\d{1,2}[ -][a-z]{3}[ -](\d{2}|\d{4})( \d{2}:\d{2}(:\d{2})?( ([a-z]{1,4}|[+-]\d{4}))?)?$/i.test(clean) && !Number.isNaN(Date.parse(clean.replace(/^[a-z]+,? /i, "").replaceAll(/-(?=[a-z\d])/gi, " "))));
+};
+
 /** `14.3.2026` or `3/14/2026` as `2026-03-14`, or "" when the day and the month could be either way round. */
 export function guessDate(value: string): string {
   const clean = value.trim();

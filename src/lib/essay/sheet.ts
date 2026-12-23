@@ -24,7 +24,7 @@ export function sheetOf({ head, marks }: Essay): Row[] {
   const strands = [...head.parts, ...head.late].flatMap((part) => {
     const strand = strandOf(part);
     if (!strand) return [];
-    const value = part.name === "title" ? { from: part.textFrom, to: part.textFrom + part.text.length } : part.attributes.filter(({ name }) => name === "content" || name === "href").map(({ valueFrom, valueTo }) => ({ from: valueFrom, to: valueTo }))[0];
+    const value = part.name === "title" ? { from: part.textFrom, to: part.textTo } : part.attributes.filter(({ name }) => name === "content" || name === "href").map(({ valueFrom, valueTo }) => ({ from: valueFrom, to: valueTo }))[0];
     return value ? [{ ...value, strand }] : [];
   });
   // Long scripts and styles say nothing about the page, so only their first line is shown.

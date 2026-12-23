@@ -156,14 +156,16 @@ function readSchema(project: Project, nodes: readonly Node[], notes: string[]) {
 }
 
 /** Tags that the form writes. Everything else a page may have is named to the visitor, not dropped in silence. */
-const known = /^(description|viewport|robots|googlebot|bingbot|author|theme-color|application-name|og:(title|description|url|type|site_name|locale|image(:(url|secure_url|width|height|alt|type))?|price:(amount|currency)|availability)|article:(published_time|modified_time|author|section|tag)|product:(price:(amount|currency)|availability|brand)|profile:(first_name|last_name|username)|twitter:(card|site|creator|title|description|image(:(src|alt))?|url|domain))$/;
+const known = /^(description|viewport|robots|googlebot|bingbot|author|theme-color|application-name|og:(title|description|url|type|site_name|locale|image(:(url|secure_url|width|height|alt))?|price:(amount|currency)|availability)|article:(published_time|modified_time|author|section|tag)|product:(price:(amount|currency)|availability|brand)|profile:(first_name|last_name|username)|twitter:(card|site|creator|title|description|image(:(src|alt))?|url|domain))$/;
 
 /** Names of tags that are not taken over, each once. */
 export function leftOut(head: Head): string[] {
   const names = everything(head).flatMap((part) => {
     if (part.name === "meta") {
       const name = (attribute(part, "property") ?? attribute(part, "name") ?? attribute(part, "http-equiv") ?? "").trim();
-      return name && !known.test(name.toLowerCase()) && !/^(content-type|x-ua-compatible)$/i.test(name) ? [name] : [];
+      // Rules for Google alone are read only when there are none for everybody.
+      const second = /^googlebot$/i.test(name) && metas(head, "robots").length > 0;
+      return name && (second || !known.test(name.toLowerCase())) && !/^(content-type|x-ua-compatible)$/i.test(name) ? [name] : [];
     }
     const rel = (attribute(part, "rel") ?? "").toLowerCase();
     if (part.name === "link") return rel && !/\b(canonical|icon|apple-touch-icon(-precomposed)?|manifest|stylesheet|preload|modulepreload|preconnect|dns-prefetch|prefetch)\b/.test(rel) && !(rel === "alternate" && attribute(part, "hreflang")) ? [`rel="${rel}"`] : [];

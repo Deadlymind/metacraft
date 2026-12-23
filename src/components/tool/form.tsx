@@ -52,7 +52,7 @@ function Note({ issue, onFix }: { issue: Issue; onFix: FormProps["onFix"] }) {
 type Value = string | boolean;
 
 /** One field of any kind, drawn from its entry in the list. */
-function Entry({ spec, path, value, example, issue, onFix, onValue, aside }: { spec: Spec; path: string; value: Value; example: boolean; issue?: Issue; onFix: FormProps["onFix"]; onValue: (value: Value) => void; aside?: ReactNode }) {
+function Entry({ spec, path, value, example, issue, meter, onFix, onValue }: { spec: Spec; path: string; value: Value; example: boolean; issue?: Issue; meter?: ReactNode; onFix: FormProps["onFix"]; onValue: (value: Value) => void }) {
   const { name, hint, strand, type, choices, placeholder, digits, half } = spec;
   const className = half ? "entry half" : "entry";
   if (type === "check") {
@@ -74,7 +74,7 @@ function Entry({ spec, path, value, example, issue, onFix, onValue, aside }: { s
   const own = example ? {} : { "data-user-content": "" };
   return (
     <div className={className} data-field={path}>
-      <Field name={name} hint={hint} strand={strand} aside={aside} issue={issue ? <Note issue={issue} onFix={onFix} /> : undefined}>
+      <Field name={name} hint={hint} strand={strand} meter={meter} issue={issue ? <Note issue={issue} onFix={onFix} /> : undefined}>
         {(ids) => {
           if (type === "choice")
             return (
@@ -88,6 +88,8 @@ function Entry({ spec, path, value, example, issue, onFix, onValue, aside }: { s
               </select>
             );
           if (type === "grow") return <Grow {...ids} {...own} single dir="auto" value={text} placeholder={placeholder ? t(placeholder) : undefined} onChange={onValue} />;
+          // An address is often longer than its field. It wraps, so that its end can be read as well.
+          if (type === "address") return <Grow {...ids} {...own} single dir="ltr" inputMode="url" spellCheck={false} autoCapitalize="none" autoComplete="off" value={text} placeholder={placeholder ? t(placeholder) : undefined} onChange={onValue} />;
           if (type === "area") return <textarea {...ids} {...own} dir="auto" rows={Math.min(12, Math.max(3, text.split("\n").length + 1))} spellCheck={false} value={text} placeholder={placeholder ? t(placeholder) : undefined} onChange={(event) => onValue(event.target.value)} />;
           if (type === "colour")
             return (
@@ -96,8 +98,7 @@ function Entry({ spec, path, value, example, issue, onFix, onValue, aside }: { s
                 <input {...ids} type="text" dir="ltr" spellCheck={false} autoComplete="off" value={text} placeholder="#0b24d6" onChange={(event) => onValue(event.target.value)} />
               </span>
             );
-          const address = type === "address";
-          return <input {...ids} {...own} type="text" inputMode={address ? "url" : digits ? "numeric" : undefined} dir={address ? "ltr" : "auto"} spellCheck={address ? false : undefined} autoCapitalize={address ? "none" : undefined} autoComplete="off" value={text} placeholder={placeholder ? t(placeholder) : undefined} onChange={(event) => onValue(event.target.value)} />;
+          return <input {...ids} {...own} type="text" inputMode={digits ? "numeric" : undefined} dir="auto" autoComplete="off" value={text} placeholder={placeholder ? t(placeholder) : undefined} onChange={(event) => onValue(event.target.value)} />;
         }}
       </Field>
     </div>
@@ -105,28 +106,36 @@ function Entry({ spec, path, value, example, issue, onFix, onValue, aside }: { s
 }
 
 const first = (issues: readonly Issue[], path: string): Issue | undefined => issues.find(({ field }) => field === path);
+/** What the meter below the field already says. */
+const isLength = ({ id }: Issue): boolean => /^(title|description):(none|short|long)$/.test(id);
 
-function MetaFields({ fields, asides, ...form }: FormProps & { fields: readonly Spec[]; asides?: Record<string, ReactNode> }) {
+function MetaFields({ fields, meters, ...form }: FormProps & { fields: readonly Spec[]; meters?: Record<string, ReactNode> }) {
   const { source, project, issues, onChange, onFix } = form;
   return (
     <div className="entries">
       {fields.map((spec) => {
         const key = spec.key as keyof MetaState;
-        return <Entry key={key} spec={spec} path={key} value={project.meta[key]} example={Boolean(source.exampleFields?.includes(key))} issue={first(issues, key)} onFix={onFix} aside={asides?.[key]} onValue={(value) => onChange((now) => withMeta(now, { [key]: value }), key)} />;
+        return <Entry key={key} spec={spec} path={key} value={project.meta[key]} example={Boolean(source.exampleFields?.includes(key))} issue={issues.find((one) => one.field === key && !(meters?.[key] && isLength(one)))} meter={meters?.[key]} onFix={onFix} onValue={(value) => onChange((now) => withMeta(now, { [key]: value }), key)} />;
       })}
     </div>
   );
 }
 
 /** How much of the room a text takes, as a line that runs over its mark. */
-function Meter({ kind, text }: { kind: "title" | "description"; text: string }) {
+function Meter({ kind, text, issues, onFix }: { kind: "title" | "description"; text: string } & Pick<FormProps, "issues" | "onFix">) {
   const { chars, px, status, message } = kind === "title" ? titleReport(text) : descriptionReport(text);
   const limit = room[kind];
+  const issue = issues.find((one) => one.field === kind && one.fix && isLength(one));
   return (
     <span className="meter" data-status={status} translate="no">
       <span className="meter-line" aria-hidden="true" style={{ "--full": Math.min(1.5, px / limit) } as CSSProperties} />
       <span>
-        {characterCount(chars)}, {t("about {width} of {limit} pixels", { width: px, limit })}. {message}
+        {characterCount(chars)}, {t("about {width} of {limit} pixels", { width: px, limit })}. {message}{" "}
+        {issue?.fix ? (
+          <button type="button" className="act" onClick={() => onFix(issue)}>
+            {issue.fix.label}
+          </button>
+        ) : null}
       </span>
     </span>
   );
@@ -136,16 +145,9 @@ const usual: Partial<MetaState> = { iconIco: "/favicon.ico", iconSvg: "/icon.svg
 
 export function PageForm(props: FormProps) {
   const { meta } = props.project;
-  const [title, description, ...rest] = pageFields;
-  return (
-    <>
-      <MetaFields {...props} fields={[title]} />
-      <Meter kind="title" text={meta.title} />
-      <MetaFields {...props} fields={[description]} />
-      <Meter kind="description" text={meta.description} />
-      <MetaFields {...props} fields={rest} />
-    </>
-  );
+  const { issues, onFix } = props;
+  const meters = { title: <Meter kind="title" text={meta.title} issues={issues} onFix={onFix} />, description: <Meter kind="description" text={meta.description} issues={issues} onFix={onFix} /> };
+  return <MetaFields {...props} fields={pageFields} meters={meters} />;
 }
 
 export function SocialForm(props: FormProps) {

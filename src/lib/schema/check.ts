@@ -2,7 +2,7 @@
 // The same rules look at the data MetaCraft builds and at data somebody pastes.
 import { t } from "@/i18n";
 import { isAbsoluteUrl } from "@/lib/meta/url";
-import { isCurrency, isRealDate } from "@/lib/meta/values";
+import { isCurrency, isIsoDate, isRealDate } from "@/lib/meta/values";
 
 export type Family = "article" | "product" | "event" | "recipe" | "organization" | "website" | "breadcrumbs" | "faq" | "localbusiness";
 
@@ -69,7 +69,7 @@ export const missing = (node: unknown, paths: readonly string[]): string[] => pa
 const dates = ["startDate", "endDate", "previousStartDate", "datePublished", "dateModified", "offers.validFrom", "offers.priceValidUntil"];
 const addresses = ["url", "image", "logo", "sameAs", "author.url", "offers.url", "organizer.url", "mainEntityOfPage"];
 const stock = ["BackOrder", "Discontinued", "InStock", "InStoreOnly", "LimitedAvailability", "OnlineOnly", "OutOfStock", "PreOrder", "PreSale", "SoldOut", "MadeToOrder", "Reserved"];
-const period = /^P(?!$)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$/;
+const period = /^P(?!$)(\d+([.,]\d+)?Y)?(\d+([.,]\d+)?M)?(\d+([.,]\d+)?W)?(\d+([.,]\d+)?D)?(T(?=\d)(\d+([.,]\d+)?H)?(\d+([.,]\d+)?M)?(\d+([.,]\d+)?S)?)?$/;
 
 const shorten = (value: unknown): string => {
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -84,15 +84,17 @@ export function checkNode(node: unknown): SchemaFinding[] {
   const add = (level: SchemaFinding["level"], path: string, text: string) => found.push({ level, path, text });
   const name = typesOf(node)[0];
   const list_ = (path: string) => path.split("|").join(t(" or "));
+  const needed = (type: string, field: string) =>
+    family === "website" ? t("{type}: {field} is missing. Google needs it to show the name of the site.", { type, field }) : t("{type}: {field} is missing. Without it Google shows the page as a plain result.", { type, field });
 
   for (const path of missing(node, wishes[family].required)) {
     if (path === "itemListElement" || path === "mainEntity") continue;
-    add("error", path.split("|")[0], t("{type}: {field} is missing. Google shows no result without it.", { type: name, field: list_(path) }));
+    add("error", path.split("|")[0], needed(name, list_(path)));
   }
 
   for (const path of dates) {
     for (const value of valuesAt(node, path)) {
-      if (typeof value === "string" && value.trim() && !isRealDate(value.trim())) add("error", path, t("{type}: {field} must be written like 2026-03-14 or 2026-03-14T19:30, not “{value}”.", { type: name, field: path, value: shorten(value) }));
+      if (typeof value === "string" && value.trim() && !isIsoDate(value.trim())) add(wishes[family].required.includes(path) ? "error" : "warn", path, t("{type}: {field} must be written like 2026-03-14 or 2026-03-14T19:30, not “{value}”.", { type: name, field: path, value: shorten(value) }));
     }
   }
   for (const path of addresses) {
@@ -106,11 +108,11 @@ export function checkNode(node: unknown): SchemaFinding[] {
     if (!isNode(offer)) continue;
     const price = first(offer.price ?? (isNode(offer.priceSpecification) ? offer.priceSpecification.price : undefined) ?? offer.lowPrice);
     if (price === undefined || price === "") {
-      if (family === "product") add("error", "offers.price", t("{type}: {field} is missing. Google shows no result without it.", { type: name, field: "offers.price" }));
+      if (family === "product") add("error", "offers.price", needed(name, "offers.price"));
     } else {
       if (!/^\d+(\.\d+)?$/.test(String(price).trim())) add("error", "offers.price", t("{type}: the price must be a plain number with a point, such as 49.00, not “{value}”.", { type: name, value: shorten(price) }));
       const currency = first(offer.priceCurrency ?? (isNode(offer.priceSpecification) ? offer.priceSpecification.priceCurrency : undefined));
-      if (!currency) add("error", "offers.priceCurrency", t("{type}: a price needs a currency code, for example USD.", { type: name }));
+      if (!currency) add("warn", "offers.priceCurrency", t("{type}: a price needs a currency code, for example USD.", { type: name }));
       else if (!isCurrency(String(currency))) add("error", "offers.priceCurrency", t("{type}: “{value}” is not a currency code. Use three letters, such as USD or EUR.", { type: name, value: shorten(currency) }));
     }
     const availability = first(offer.availability);
@@ -120,7 +122,7 @@ export function checkNode(node: unknown): SchemaFinding[] {
   for (const rating of valuesAt(node, "aggregateRating")) {
     if (!isNode(rating)) continue;
     const value = String(first(rating.ratingValue) ?? "").trim();
-    if (!value) add("error", "aggregateRating.ratingValue", t("{type}: {field} is missing. Google shows no result without it.", { type: name, field: "aggregateRating.ratingValue" }));
+    if (!value) add("error", "aggregateRating.ratingValue", needed(name, "aggregateRating.ratingValue"));
     else if (!/^\d+(\.\d+)?%?$|^\d+(\.\d+)?\s*\/\s*\d+$/.test(value)) add("error", "aggregateRating.ratingValue", t("{type}: write the rating with a point, such as 4.4, not “{value}”.", { type: name, value: shorten(value) }));
     else {
       const best = Number(first(rating.bestRating) ?? 5);
@@ -147,6 +149,7 @@ export function checkNode(node: unknown): SchemaFinding[] {
     steps.forEach((step, index) => {
       const item = step.item;
       if (!has(step, "name") && !has(step, "item.name")) add("error", `itemListElement.${index}.name`, t("Step {number} of the breadcrumb trail has no name.", { number: index + 1 }));
+      if (!has(step, "position")) add("error", `itemListElement.${index}.position`, t("Step {number} of the breadcrumb trail has no position.", { number: index + 1 }));
       const address = isNode(item) ? (item["@id"] ?? item.url) : item;
       if (!address && index < steps.length - 1) add("error", `itemListElement.${index}.item`, t("Step {number} of the breadcrumb trail has no address. Only the last one may go without.", { number: index + 1 }));
       else if (typeof address === "string" && address && !isAbsoluteUrl(address)) add("warn", `itemListElement.${index}.item`, t("Step {number} of the breadcrumb trail needs a full address that starts with https://.", { number: index + 1 }));
