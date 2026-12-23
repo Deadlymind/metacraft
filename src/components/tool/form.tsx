@@ -33,7 +33,7 @@ export type FormProps = {
   /** Fields that still hold what the example says, on a page that is somebody's own by now. */
   left: readonly string[];
   /** A label joins the changes of one field into one step for Undo. */
-  onChange: (next: (now: Project) => Project, label: string) => void;
+  onChange: (next: (now: Project) => Project, label?: string) => void;
   onFix: (issue: Issue) => void;
 };
 
