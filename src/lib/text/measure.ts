@@ -14,7 +14,8 @@ let context: CanvasRenderingContext2D | null | undefined;
 function others(text: string, px: number, weight: Weight): number {
   if (context === undefined) context = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (context) {
-    context.font = `${weight === "bold" ? "bold " : ""}${px}px Arial, sans-serif`;
+    // The same typefaces as --plain in src/styles/base.css.
+    context.font = `${weight === "bold" ? "bold " : ""}${px}px Arial, "Liberation Sans", Arimo, Helvetica, sans-serif`;
     return context.measureText(text).width;
   }
   let em = 0;

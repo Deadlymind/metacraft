@@ -13,7 +13,7 @@
   --shade: #e6e6ef;
   --head: var(--font-headline), "Segoe UI", system-ui, sans-serif;
   --text: var(--font-text), "Segoe UI", system-ui, sans-serif;
-  /* The drawings are set in the letters they are measured with. */
+  /* The drawings are set in the letters they are measured with, in every language: see src/lib/text/measure.ts. */
   --plain: Arial, "Liberation Sans", Arimo, Helvetica, sans-serif;
   --code: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
   --side: clamp(16px, 2.2vw, 40px);
@@ -53,7 +53,6 @@ html[lang="hi"],
 html[lang="bn"] {
   --head: "Loadout Script", var(--font-headline), system-ui, sans-serif;
   --text: "Loadout Script", var(--font-text), system-ui, sans-serif;
-  --plain: "Loadout Script", Arial, "Liberation Sans", Helvetica, sans-serif;
   --code: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", "Loadout Script", monospace;
 }
 /* The two typefaces lack most letters of Vietnamese. A word in the letters of the device looks better than one in two typefaces. */

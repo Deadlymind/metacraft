@@ -50,6 +50,10 @@
 .drawing span:where(.lines > span, .result-body, .result-name, .result-trail, .link-words, .post-card, .post-words, .bubble-text) {
   display: block;
 }
+/* On a device without these typefaces a line may come out a little wider. Then it ends at the edge, as in the real thing. */
+.lines {
+  overflow-x: clip;
+}
 .lines > span {
   white-space: nowrap;
 }
@@ -318,6 +322,7 @@
 .talk {
   container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   max-width: 310px;
 }
