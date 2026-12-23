@@ -91,6 +91,9 @@ test("marks what is wrong and puts it right", async ({ page }) => {
   await field(page, "Address").fill("http://localhost:3000/tea");
   await field(page, "Description").fill("");
   await view(page, "Checks").click();
+  // On a computer the form and the readers stay beside the checks.
+  await expect(field(page, "Title")).toBeVisible();
+  await expect(part(page, "search", "title")).toBeInViewport();
   await expect(page.locator('[data-check="canonical:private"]')).toContainText("Only your own computer or network can reach this address.");
   await expect(page.locator('[data-check="description:none"]')).toBeVisible();
   // A press on a remark leads into the field it is about.
@@ -103,7 +106,36 @@ test("marks what is wrong and puts it right", async ({ page }) => {
   await page.locator('[data-check="title:long"]').getByRole("button", { name: "Leave out the site name" }).click();
   await expect(field(page, "Title")).toHaveValue("How to Apologise to a Cat You Have Just Stepped On");
   await expect(page.locator('[data-check="title:long"]')).toHaveCount(0);
-  await field(page, "Address").fill("https://www.example.com/tea/");
+
+  // The page is somebody's own by now, but its picture and its author still belong to the cat. That is named and
+  // stands in no code any more after one press for each part of the form.
+  await field(page, "Title").fill("Tea for people who forget the milk");
+  await field(page, "Address").fill("https://tea.example/milk/");
+  const leftover = page.locator('[data-check^="example:"]');
+  await expect(leftover).toHaveCount(4);
+  await expect(page.locator('[data-check="example:page"]')).toContainText("“Small Regrets” and “Nell Quill”");
+  await expect(page.locator('.entry[data-left] >> text="Author"')).toBeVisible();
+  expect(await copied(page)).toContain("offended-cat.png");
+  await expect(page.getByText("Some of it is still from the example, see “Checks”.")).toBeVisible();
+  await view(page, "Checks").click();
+  for (let left = 4; left; left -= 1) {
+    await leftover.first().getByRole("button", { name: "Empty" }).click();
+    await expect(leftover).toHaveCount(left - 1);
+  }
+  expect(await copied(page)).not.toMatch(/example\.com|Nell Quill|Regrets|\bcat\b/i);
+  await undo(page).click();
+  await expect(leftover).toHaveCount(1);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(leftover).toHaveCount(0);
+
+  await field(page, "Site name").fill("Tea Time");
+  await field(page, "Author").fill("Ada Leaf");
+  await section(page, "Picture").click();
+  await field(page, "Picture address").fill("https://tea.example/milk.png");
+  await field(page, "The picture in words").fill("A jug of milk that nobody remembers");
+  await section(page, "Social").click();
+  await field(page, "Published").fill("2026-12-20");
+  await view(page, "Checks").click();
   await expect(page.getByText("Nothing to correct.")).toBeVisible();
 });
 
@@ -327,6 +359,7 @@ test("takes over the head of a page and shows what changes", async ({ page }) =>
   await open(page, "/generator/?import=1");
   const desk = dialog(page, "Import HTML");
   await expect(button(page, "Load these tags into the form")).toBeDisabled();
+  await expect(desk.getByLabel("The head of your page, or the whole page")).toBeFocused();
   await desk.getByLabel("The head of your page, or the whole page").fill(oldHead);
   await expect(desk.getByRole("status")).toContainText("of 100 points.");
   await button(page, "Load these tags into the form").click();
@@ -429,6 +462,7 @@ test("checks a whole list of pages and hands out a file for each", async ({ page
   await expect(page.locator(".many-find")).toContainText("6 pages");
   await button(page, "Paste a table").click();
   const paste = dialog(page, "Paste a table");
+  await expect(paste.getByRole("textbox")).toBeFocused();
   await expect(button(page, "Take over the pages")).toBeDisabled();
   await paste.getByRole("textbox").fill("Title\tDescription\tURL\nTea\tA cup, with milk.\t/tea/\nCoffee\tA cup, without.\t/coffee/\nTea\tA cup, with ice.\t/tea/\n");
   await button(page, "Take over 3 pages").click();
@@ -437,6 +471,10 @@ test("checks a whole list of pages and hands out a file for each", async ({ page
   const line = (number: number) => page.locator(`[data-page="${number}"]`);
   await expect(line(1)).toContainText("The same title as page 3.");
   await expect(line(3)).toContainText("The same address as page 1.");
+  // The museum of the example has nothing to do with these cups.
+  await expect(page.getByLabel("Site name")).toHaveValue("");
+  await expect(page.getByLabel("Address of the site")).toHaveValue("");
+  await expect(line(1)).toContainText("give the address of the site above");
 
   await page.getByLabel("Address of the site").fill("https://cups.example");
   await line(3).getByRole("button", { name: "Edit" }).click();
@@ -479,10 +517,18 @@ test("marks a head line by line, out of the clipboard and out of a file", async 
   await expect(mark).toBeVisible();
   await button(page, "Mark your own page").click();
   await expect(page.getByLabel("The head of your page, or the whole page")).toBeFocused();
-  await page.keyboard.insertText("<title>Tea</title>");
-  await expect(mark).toContainText("things to correct.");
-  await button(page, "Show the marks").click();
+  // What is pasted comes back corrected at once, and what is typed on request.
+  await page.evaluate(() => navigator.clipboard.writeText("<title>Tea</title>"));
+  await page.keyboard.press("ControlOrMeta+v");
   await expect(page.locator(".essay-lines > li").first()).toContainText("<title>Tea</title>");
+  await expect(mark).toContainText("things to correct.");
+  await expect(mark).toBeFocused();
+  await button(page, "Change the text").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText('\n<meta name="description" content="Hot">');
+  await expect(page.getByLabel("The head of your page, or the whole page")).toHaveValue('<title>Tea</title>\n<meta name="description" content="Hot">');
+  await button(page, "Show the marks").click();
+  await expect(page.locator(".essay-lines > li").nth(1)).toContainText('content="Hot"');
 
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), button(page, "Open an HTML file").click()]);
   // Many old pages are not written in UTF-8.
@@ -514,8 +560,15 @@ test("opens what an older version has saved, and leaves it as it is", async ({ p
   await expect(field(page, "Title")).toHaveValue("Bread");
   expect(await page.evaluate(() => [localStorage.getItem("metacraft:draft:v1"), localStorage.getItem("metacraft:projects:v1")])).toEqual([oldDraft, oldProjects]);
 
-  // Only the button on the privacy page deletes it, and says so before.
+  // Only the button on the privacy page deletes it. It says how much there is, and one press is not enough.
   await open(page, "/privacy/");
   await button(page, "Clear saved work").click();
+  await expect(page.getByRole("group", { name: "This deletes your page, your list and 1 project for good." })).toBeFocused();
+  await button(page, "Keep it").click();
+  await expect(button(page, "Clear saved work")).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("metacraft:projects:v1"))).toBe(oldProjects);
+  await button(page, "Clear saved work").click();
+  await button(page, "Delete everything").click();
+  await expect(page.getByText("Saved work deleted, in both designs.")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("metacraft:")))).toEqual([]);
 });

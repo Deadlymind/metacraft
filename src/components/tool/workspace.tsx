@@ -11,6 +11,7 @@ import { classicPage } from "@/lib/meta/classic";
 import { withMeta } from "@/lib/meta/edit";
 import { fromHead, hasTags } from "@/lib/meta/import";
 import { type OutputId, outputOf, outputs, renderPage } from "@/lib/meta/outputs";
+import { leftovers } from "@/lib/meta/leftovers";
 import { buildPreset, exampleProject, localizedProject, presets } from "@/lib/meta/presets";
 import { coerceProject, type Project, type SchemaKind } from "@/lib/meta/types";
 import { type ReaderId, readingOf, remarks } from "@/lib/readers/model";
@@ -98,9 +99,11 @@ export function Workspace() {
   const loaded = !work.picture && remote?.address === project.meta.ogImage.trim() ? remote : null;
   const shown = { url: url ?? loaded?.address ?? null, address: project.meta.ogImage, alt: project.meta.ogImageAlt };
   // The code and the checks may follow a moment later while somebody types.
-  const later = useDeferredValue(project);
+  const source = useDeferredValue(work.project);
+  const later = useMemo(() => localizedProject(source, lang), [source, lang]);
+  const left = useMemo(() => leftovers(source), [source]);
   const { picture } = work;
-  const facts = useMemo(() => ({ today, picture: picture ? { width: picture.width, height: picture.height, bytes: picture.file.size } : loaded ? { width: loaded.width, height: loaded.height } : null }), [today, picture, loaded]);
+  const facts = useMemo(() => ({ today, left, picture: picture ? { width: picture.width, height: picture.height, bytes: picture.file.size } : loaded ? { width: loaded.width, height: loaded.height } : null }), [today, left, picture, loaded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the sentences are in the language of the visitor
   const issues = useMemo(() => audit(later, facts), [later, facts, lang]);
   const output = outputOf(format);
@@ -259,11 +262,11 @@ export function Workspace() {
     if (way) change(way.apply);
   };
   const fixEverything = () => {
-    const { project: next, count } = fixAll(project, facts);
+    const { project: next, count } = fixAll(work.project, facts, (one) => localizedProject(one, lang));
     change(() => next);
     toast.success(plural(count, "Put {count} thing right.", "Put {count} things right."), { id: "fixed", action: { label: "Undo", onClick: doc.undo } });
   };
-  const copyCode = () => void copy(code, wrong ? plural(wrong, "Copied, with {count} mistake. It is under “Checks”.", "Copied, with {count} mistakes. They are under “Checks”.") : t("Copied {name}.", { name: output.name }));
+  const copyCode = () => void copy(code, wrong ? plural(wrong, "Copied, with {count} mistake. It is under “Checks”.", "Copied, with {count} mistakes. They are under “Checks”.") : left.length ? t("Copied {name}. Some of it is still from the example, see “Checks”.", { name: output.name }) : t("Copied {name}.", { name: output.name }));
   const download = () => save(new Blob([code], { type: `${output.type};charset=utf-8` }), output.file);
   const choose = (id: View | Side) => {
     if (id === "page" || id === "readers" || id === "side") return setView(id);
@@ -299,7 +302,7 @@ export function Workspace() {
     ...sections.map(({ id, name }, index) => ({ id: `section-${id}`, title: name, group: "Sections", keys: String(index + 1), run: () => (setSection(id), setView("page")), when: !open })),
   ]);
 
-  const form = { source: work.project, project, issues, onChange: change, onFix: fix };
+  const form = { source: work.project, project, issues, left, onChange: change, onFix: fix };
   const beside = besides[section];
   const words = beside ? remarks(reading) : null;
   const current: "page" | "readers" | Side = width === "wide" || view === "side" ? side : view === "page" && width === "medium" ? "readers" : view;

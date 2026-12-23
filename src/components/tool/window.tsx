@@ -2,13 +2,17 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
-/** A window over the page. Its contents exist only while it is open, so they start fresh each time. */
+/** A window over the page. Its contents exist only while it is open, so they start fresh each time. A field with `data-first` has the cursor. */
 export function Window({ title, onClose, wide, commands, children }: { title: string; onClose: () => void; wide?: boolean; /** Lets the keys of the page work while it is open. */ commands?: boolean; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const element = dialog.current;
-    if (element && !element.open) element.showModal();
+    if (element && !element.open) {
+      element.showModal();
+      // Not on a phone, where it would bring up the keyboard before anybody wants to write.
+      if (matchMedia("(pointer: fine)").matches) element.querySelector<HTMLElement>("[data-first]")?.focus();
+    }
     return () => element?.close();
   }, []);
   return (

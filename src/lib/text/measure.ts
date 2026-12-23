@@ -95,6 +95,24 @@ export function cutAtWord(text: string, px: number, room: number, weight: Weight
   return { lines: [`${kept.replace(loose, "")} ${dots}`], lost: clean.slice(kept.length).trim(), width };
 }
 
+/** Where a sentence ends, and where a part of one does: before a comma, a colon, a dash or a bracket. A point in a number ends nothing. */
+const sentences = /[.!?]["'”’»)]*(?=\s|$)|[。！？]["'”’»）」]*/gu;
+const clauses = /(?=[,;:]\s|[、，；：]|\s[–—|·•(-])/gu;
+
+/**
+ * The longest start of a text that fits and still reads like a whole: up to the end of a sentence, or else of a part
+ * of one, when that fills half of the line. Otherwise it is `torn` after some word, which only its writer can judge.
+ */
+export function startOf(text: string, px: number, room: number): { text: string; torn: boolean } {
+  const clean = oneLine(text);
+  if (widthOf(clean, px) <= room) return { text: clean, torn: false };
+  const fits = longest(clean, px, room, "regular");
+  const last = (ends: RegExp) => clean.slice(0, Math.max(0, ...Array.from(clean.matchAll(ends), ({ index, 0: sign }) => index + sign.length).filter((end) => end <= fits.length)));
+  for (const whole of [last(sentences), last(clauses).replace(loose, "")]) if (widthOf(whole, px) >= room / 2) return { text: whole, torn: false };
+  const space = fits.lastIndexOf(" ");
+  return { text: (clean[fits.length] !== " " && space > fits.length * 0.6 ? fits.slice(0, space) : fits).replace(loose, ""), torn: true };
+}
+
 /** Where a line may break: after a space, and around every Chinese or Japanese sign. */
 function pieces(text: string): string[] {
   const list: string[] = [];

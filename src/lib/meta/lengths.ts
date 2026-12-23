@@ -1,6 +1,6 @@
 // How much of a title and a description a search result has room for.
 import { plural, t } from "@/i18n";
-import { countLetters, cutAtWord, oneLine, widthOf } from "@/lib/text/measure";
+import { countLetters, cutAtWord, oneLine, startOf, widthOf } from "@/lib/text/measure";
 
 /** Search results are set in Arial at these sizes. */
 export const type = { title: 20, description: 14 } as const;
@@ -54,8 +54,9 @@ export function withoutSiteName(title: string, siteName: string): string {
   return "";
 }
 
-/** The longest start of a text that fits, without dots at its end. */
-export const shortened = (text: string, px: number, width: number): string => {
-  const { lines, lost } = cutAtWord(text, px, width);
-  return lost ? (lines[0] ?? "").replace(/\s*…$/, "") : oneLine(text);
-};
+/** A title or a description that fits. The label says where it is cut when that is after some word and not at the end of a sentence. */
+export function shortened(text: string, kind: keyof typeof type): { text: string; torn: boolean; label: string } {
+  const start = startOf(text, type[kind], room[kind]);
+  const last = start.text.slice(start.text.lastIndexOf(" ") + 1);
+  return { ...start, label: start.torn ? t("Cut it after “{word}”", { word: Array.from(last).slice(-20).join("") }) : t("Shorten it to fit") };
+}

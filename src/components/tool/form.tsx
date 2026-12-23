@@ -30,6 +30,8 @@ export type FormProps = {
   source: Project;
   project: Project;
   issues: readonly Issue[];
+  /** Fields that still hold what the example says, on a page that is somebody's own by now. */
+  left: readonly string[];
   /** A label joins the changes of one field into one step for Undo. */
   onChange: (next: (now: Project) => Project, label: string) => void;
   onFix: (issue: Issue) => void;
@@ -52,7 +54,7 @@ function Note({ issue, onFix }: { issue: Issue; onFix: FormProps["onFix"] }) {
 type Value = string | boolean;
 
 /** One field of any kind, drawn from its entry in the list. */
-function Entry({ spec, path, value, example, issue, meter, onFix, onValue }: { spec: Spec; path: string; value: Value; example: boolean; issue?: Issue; meter?: ReactNode; onFix: FormProps["onFix"]; onValue: (value: Value) => void }) {
+function Entry({ spec, path, value, example, left, issue, meter, onFix, onValue }: { spec: Spec; path: string; value: Value; example: boolean; left?: boolean; issue?: Issue; meter?: ReactNode; onFix: FormProps["onFix"]; onValue: (value: Value) => void }) {
   const { name, hint, strand, type, choices, placeholder, digits, half } = spec;
   const className = half ? "entry half" : "entry";
   if (type === "check") {
@@ -73,7 +75,7 @@ function Entry({ spec, path, value, example, issue, meter, onFix, onValue }: { s
   // Example texts are translated on the page like every other text of the app, the visitor's own never.
   const own = example ? {} : { "data-user-content": "" };
   return (
-    <div className={className} data-field={path}>
+    <div className={className} data-field={path} data-left={left || undefined}>
       <Field name={name} hint={hint} strand={strand} meter={meter} issue={issue ? <Note issue={issue} onFix={onFix} /> : undefined}>
         {(ids) => {
           if (type === "choice")
@@ -110,12 +112,12 @@ const first = (issues: readonly Issue[], path: string): Issue | undefined => iss
 const isLength = ({ id }: Issue): boolean => /^(title|description):(none|short|long)$/.test(id);
 
 function MetaFields({ fields, meters, ...form }: FormProps & { fields: readonly Spec[]; meters?: Record<string, ReactNode> }) {
-  const { source, project, issues, onChange, onFix } = form;
+  const { source, project, issues, left, onChange, onFix } = form;
   return (
     <div className="entries">
       {fields.map((spec) => {
         const key = spec.key as keyof MetaState;
-        return <Entry key={key} spec={spec} path={key} value={project.meta[key]} example={Boolean(source.exampleFields?.includes(key))} issue={issues.find((one) => one.field === key && !(meters?.[key] && isLength(one)))} meter={meters?.[key]} onFix={onFix} onValue={(value) => onChange((now) => withMeta(now, { [key]: value }), key)} />;
+        return <Entry key={key} spec={spec} path={key} value={project.meta[key]} example={Boolean(source.exampleFields?.includes(key))} left={left.includes(key)} issue={issues.find((one) => one.field === key && !(meters?.[key] && isLength(one)))} meter={meters?.[key]} onFix={onFix} onValue={(value) => onChange((now) => withMeta(now, { [key]: value }), key)} />;
       })}
     </div>
   );
@@ -351,7 +353,7 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
   );
 }
 
-function Questions({ project, source, issues, onChange, onFix }: FormProps) {
+function Questions({ project, source, issues, left, onChange, onFix }: FormProps) {
   const { items } = project.schema.faq;
   const raw = source.schema.faq.items;
   const set = (next: FaqItem[], label: string) => onChange((now) => withQuestions(now, { items: next }), label);
@@ -364,9 +366,9 @@ function Questions({ project, source, issues, onChange, onFix }: FormProps) {
           return (
             <li key={index} className="row-card" data-field={`schema.faq.${index}.q`}>
               <RowTools name={name} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by), "move")} onRemove={() => set(without(raw, index), "remove")} />
-              <Field name={t("Question {number}", { number: index + 1 })}>{(ids) => <Grow {...ids} single dir="auto" {...(item.exampleQ ? {} : { "data-user-content": "" })} value={item.q} onChange={(q) => set(replaced(raw, index, { ...raw[index], q, exampleQ: false }), `q${index}`)} />}</Field>
+              <Field name={t("Question {number}", { number: index + 1 })}>{(ids) => <Grow {...ids} single dir="auto" data-left={left.includes(`schema.faq.${index}.q`) || undefined} {...(item.exampleQ ? {} : { "data-user-content": "" })} value={item.q} onChange={(q) => set(replaced(raw, index, { ...raw[index], q, exampleQ: false }), `q${index}`)} />}</Field>
               <span data-field={`schema.faq.${index}.a`}>
-                <Field name="Answer">{(ids) => <Grow {...ids} dir="auto" {...(item.exampleA ? {} : { "data-user-content": "" })} value={item.a} onChange={(a) => set(replaced(raw, index, { ...raw[index], a, exampleA: false }), `a${index}`)} />}</Field>
+                <Field name="Answer">{(ids) => <Grow {...ids} dir="auto" data-left={left.includes(`schema.faq.${index}.a`) || undefined} {...(item.exampleA ? {} : { "data-user-content": "" })} value={item.a} onChange={(a) => set(replaced(raw, index, { ...raw[index], a, exampleA: false }), `a${index}`)} />}</Field>
               </span>
               {issue ? <Note issue={issue} onFix={onFix} /> : null}
             </li>
@@ -381,7 +383,7 @@ function Questions({ project, source, issues, onChange, onFix }: FormProps) {
   );
 }
 
-function Crumbs({ project, source, issues, onChange, onFix }: FormProps) {
+function Crumbs({ project, source, issues, left, onChange, onFix }: FormProps) {
   const { items } = project.schema.breadcrumbs;
   const raw = source.schema.breadcrumbs.items;
   const set = (next: Crumb[], label: string) => onChange((now) => withCrumbs(now, { items: next }), label);
@@ -394,9 +396,9 @@ function Crumbs({ project, source, issues, onChange, onFix }: FormProps) {
           return (
             <li key={index} className="row-card" data-field={`schema.breadcrumbs.${index}.name`}>
               <span className="crumb-row">
-                <input aria-label={t("Name of step {number}", { number: index + 1 })} type="text" dir="auto" {...(item.exampleName ? {} : { "data-user-content": "" })} value={item.name} placeholder={t("Name")} onChange={(event) => set(replaced(raw, index, { ...raw[index], name: event.target.value, exampleName: false }), `n${index}`)} />
+                <input aria-label={t("Name of step {number}", { number: index + 1 })} type="text" dir="auto" data-left={left.includes(`schema.breadcrumbs.${index}.name`) || undefined} {...(item.exampleName ? {} : { "data-user-content": "" })} value={item.name} placeholder={t("Name")} onChange={(event) => set(replaced(raw, index, { ...raw[index], name: event.target.value, exampleName: false }), `n${index}`)} />
                 <span data-field={`schema.breadcrumbs.${index}.url`}>
-                  <Grow single aria-label={t("Address of step {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" value={item.url} placeholder={last ? t("Optional for the last step") : "https://"} onChange={(url) => set(replaced(raw, index, { ...raw[index], url }), `u${index}`)} />
+                  <Grow single aria-label={t("Address of step {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" data-left={left.includes(`schema.breadcrumbs.${index}.url`) || undefined} value={item.url} placeholder={last ? t("Optional for the last step") : "https://"} onChange={(url) => set(replaced(raw, index, { ...raw[index], url }), `u${index}`)} />
                 </span>
                 <RowTools name={t("step {number}", { number: index + 1 })} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by), "move")} onRemove={() => set(without(raw, index), "remove")} />
               </span>
@@ -414,7 +416,7 @@ function Crumbs({ project, source, issues, onChange, onFix }: FormProps) {
 }
 
 export function DataForm({ open, onOpen, ...props }: FormProps & { open: SchemaKind | null; onOpen: (kind: SchemaKind | null) => void }) {
-  const { source, project, issues, onChange, onFix } = props;
+  const { source, project, issues, left, onChange, onFix } = props;
   const { schema } = project;
   const flip = (kind: SchemaKind, on: boolean) => {
     const start = <T,>(list: readonly T[], one: T) => (on && !list.length ? { on, items: [one] } : { on });
@@ -456,7 +458,7 @@ export function DataForm({ open, onOpen, ...props }: FormProps & { open: SchemaK
                         if (id === "event" && spec.key === "previousStartDate" && schema.event.status !== "EventRescheduled") return null;
                         const path = `schema.${id}.${spec.key}`;
                         const example = Boolean(source.exampleFields?.includes(path)) || (path === "schema.product.name" && source.schema.product.exampleName);
-                        return <Entry key={spec.key} spec={spec} path={path} value={(schema[id] as unknown as Record<string, Value>)[spec.key]} example={example} issue={first(issues, path)} onFix={onFix} onValue={(value) => onChange((now) => withSchema(now, id as FlatKind, { [spec.key]: value }), path)} />;
+                        return <Entry key={spec.key} spec={spec} path={path} value={(schema[id] as unknown as Record<string, Value>)[spec.key]} example={example} left={left.includes(path)} issue={first(issues, path)} onFix={onFix} onValue={(value) => onChange((now) => withSchema(now, id as FlatKind, { [spec.key]: value }), path)} />;
                       })}
                     </div>
                   ) : id === "faq" ? (

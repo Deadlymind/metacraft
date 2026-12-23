@@ -159,6 +159,10 @@
   gap: 10px;
   color: var(--warn);
 }
+/* It only gets the focus so that it is read out. */
+.grade:focus {
+  outline: none;
+}
 .grade[data-good] {
   color: var(--green);
 }

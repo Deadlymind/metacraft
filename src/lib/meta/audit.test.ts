@@ -64,6 +64,15 @@ describe("the ways to put it right", () => {
     const after = fixed(page({ title: long, siteName: "Small Regrets" }), "title:long");
     expect(long.startsWith(after.meta.title)).toBe(true);
     expect(long[after.meta.title.length]).toBe(" ");
+    // Where the cut leaves half a sentence it says so, and only happens when somebody presses that very button.
+    const torn = audit(page({ title: long })).find(({ id }) => id === "title:long");
+    expect(torn?.fix?.label).toBe(`Cut it after “${after.meta.title.split(" ").at(-1)}”`);
+    const endless = "word ".repeat(60).trim();
+    const { meta } = fixAll(page({ title: long, description: endless })).project;
+    expect([meta.title, meta.description]).toEqual([long, endless]);
+    const whole = page({ title: "How to Apologise to a Cat You Have Just Stepped On: a Guide in Twelve Steps" });
+    expect(audit(whole).find(({ id }) => id === "title:long")?.fix?.label).toBe("Shorten it to fit");
+    expect(fixAll(whole).project.meta.title).toBe("How to Apologise to a Cat You Have Just Stepped On");
     const alone = fixed(page({ title: "How to Apologise to a Cat You Have Just Stepped On | Small Regrets", siteName: "Small Regrets" }), "title:long");
     expect(alone.meta.title).toBe("How to Apologise to a Cat You Have Just Stepped On");
   });

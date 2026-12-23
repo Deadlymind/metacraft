@@ -37,6 +37,28 @@
 .words .btn + p {
   margin-top: 20px;
 }
+/* The question before something is deleted */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  border-inline-start: 5px solid var(--warn);
+  padding: 4px 0 4px 18px;
+}
+[dir="rtl"] .ask {
+  padding: 4px 18px 4px 0;
+}
+.ask p {
+  flex: 1 0 100%;
+  font-weight: 500;
+}
+.ask .btn {
+  margin: 0;
+}
+.ask:focus {
+  outline: none;
+}
 .faq {
   display: grid;
   grid-template-columns: var(--columns);

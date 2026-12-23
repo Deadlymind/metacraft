@@ -198,8 +198,8 @@ export interface LanguagesState {
 
 export interface Project {
   /**
-   * Example texts nobody has edited yet, as paths ("title", "schema.event.name"). They are stored
-   * in English and shown and exported in the language of the visitor.
+   * Fields of an example that nobody has edited yet, as paths ("title", "schema.event.name"). Their texts are
+   * stored in English and shown and exported in the language of the visitor.
    */
   exampleFields?: string[];
   meta: MetaState;
@@ -354,7 +354,7 @@ export function emptyProject(): Project {
 
 export const most = { questions: 50, crumbs: 30, languages: 60 } as const;
 
-const flatKinds = ["website", "organization", "article", "product", "event", "recipe"] as const satisfies readonly FlatKind[];
+export const flatKinds = ["website", "organization", "article", "product", "event", "recipe"] as const satisfies readonly FlatKind[];
 
 type Loose = Record<string, unknown>;
 const isObject = (value: unknown): value is Loose => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -382,7 +382,7 @@ export function coerceProject(input: unknown): Project {
   if (!isObject(input)) return base;
   takeKnown(base.meta, input.meta);
   takeKnown(base.files, input.files);
-  if (Array.isArray(input.exampleFields)) base.exampleFields = input.exampleFields.filter((one): one is string => typeof one === "string").slice(0, 60);
+  if (Array.isArray(input.exampleFields)) base.exampleFields = input.exampleFields.filter((one): one is string => typeof one === "string").slice(0, 120);
   if (isObject(input.schema)) {
     const from = input.schema;
     if (typeof from.inHead === "boolean") base.schema.inHead = from.inHead;

@@ -950,8 +950,7 @@ dialog.window.wide {
   .work {
     grid-template: "bar bar bar" auto "form readers tabs" auto "form readers main" minmax(0, 1fr) / clamp(400px, 27.8vw, 470px) minmax(0, 1fr) clamp(370px, 28vw, 500px);
   }
-  .work > .pane-readers,
-  .work:not([data-view="side"]) > .pane-side {
+  .work[data-view] > :is(.pane-readers, .pane-side) {
     display: block;
   }
   .pane-readers {

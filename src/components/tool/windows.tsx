@@ -88,7 +88,7 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
       <form className="save-form" onSubmit={store}>
         <label htmlFor={id}>Save the current form as</label>
         <span>
-          <input id={id} type="text" dir="auto" maxLength={80} value={name} data-user-content="" placeholder={t("Project name")} onChange={(event) => setName(event.target.value)} />
+          <input id={id} data-first="" type="text" dir="auto" maxLength={80} value={name} data-user-content="" placeholder={t("Project name")} onChange={(event) => setName(event.target.value)} />
           <button type="submit" className="btn main">
             {known ? "Replace" : "Save"}
           </button>
@@ -182,7 +182,7 @@ export function LinksWindow({ project, onClose }: { project: Project; onClose: (
       <label className="window-label" htmlFor={id}>
         Paste the head of another version
       </label>
-      <textarea id={id} className="desk-text low" dir="ltr" spellCheck={false} autoComplete="off" value={html} onChange={(event) => setHtml(event.target.value)} placeholder={'<html lang="de">\n<head>…'} />
+      <textarea id={id} data-first="" className="desk-text low" dir="ltr" spellCheck={false} autoComplete="off" value={html} onChange={(event) => setHtml(event.target.value)} placeholder={'<html lang="de">\n<head>…'} />
       {found ? (
         <ul className="answers" role="status" translate="no" data-good={good || undefined}>
           {found.version ? <li>{t("This is the version for {lang}.", { lang: found.version.lang })}</li> : <li>{found.address ? t("Its address {address} is not in your list.", { address: found.address }) : t("It names neither an address nor a language from your list.")}</li>}

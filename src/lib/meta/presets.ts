@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { localeFor } from "./audit";
-import { emptyProject, type Project } from "./types";
+import { emptyProject, flatKinds, type MetaKey, type MetaState, type Project } from "./types";
 
 export interface Preset {
   id: string;
@@ -326,10 +326,32 @@ const at = (project: Project, path: string): unknown => {
   return (project.schema as unknown as Forms)[kind]?.[key];
 };
 
+/** Fields in which an example speaks about somebody. Sizes, colours, icons and rules may stay as they are. */
+const always = ["title", "description", "canonical", "siteName", "author", "ogTitle", "ogDescription", "ogImage", "ogImageAlt", "twitterSite", "twitterCreator"] as const satisfies readonly MetaKey[];
+const byType = {
+  website: [],
+  article: ["articlePublished", "articleModified", "articleAuthor", "articleSection", "articleTags"],
+  product: ["productPrice", "productBrand"],
+  profile: ["profileFirstName", "profileLastName", "profileUsername"],
+} as const satisfies Record<MetaState["ogType"], readonly MetaKey[]>;
+const rules = /^(type|status|availability|currency)$/;
+
+/** Every such field that is filled in and written into the code, by its name in the form. */
+export function claimsOf({ meta, schema }: Project): [path: string, value: string][] {
+  const claims: [string, string][] = [...always, ...byType[meta.ogType]].map((key) => [key, meta[key]]);
+  for (const kind of flatKinds) {
+    if (!schema[kind].on) continue;
+    for (const [key, value] of Object.entries(schema[kind])) if (typeof value === "string" && !rules.test(key)) claims.push([`schema.${kind}.${key}`, value]);
+  }
+  if (schema.faq.on) schema.faq.items.forEach(({ q, a }, index) => claims.push([`schema.faq.${index}.q`, q], [`schema.faq.${index}.a`, a]));
+  if (schema.breadcrumbs.on) schema.breadcrumbs.items.forEach(({ name, url }, index) => claims.push([`schema.breadcrumbs.${index}.name`, name], [`schema.breadcrumbs.${index}.url`, url]));
+  return claims.filter(([, value]) => value.trim());
+}
+
 /** Only called for a new blank form, a built-in preset, or the untouched sample of a head. */
 export function exampleProject(project: Project): Project {
   const { meta, schema } = project;
-  project.exampleFields = [...examples.filter((key) => meta[key]), "lang", "locale", ...inSchema.filter((path) => at(project, path))];
+  project.exampleFields = [...new Set([...examples.filter((key) => meta[key]), "lang", "locale", ...inSchema.filter((path) => at(project, path)), ...claimsOf(project).map(([path]) => path).filter((path) => !/\.\d+\./.test(path))])];
   if (schema.product.name) schema.product.exampleName = true;
   for (const item of schema.breadcrumbs.items) if (item.name) item.exampleName = true;
   for (const item of schema.faq.items) {

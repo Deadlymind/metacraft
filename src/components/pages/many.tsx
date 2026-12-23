@@ -2,18 +2,18 @@
 import { ArrowDownToLine, ClipboardPaste, FileSpreadsheet, Pencil, Plus, Redo2, Search, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
-import { plural, t } from "@/i18n";
+import { locale, plural, t } from "@/i18n";
 import { fileName, find, save, SendMenu, toast, useCommands, useDraft, useHistory, useIntake } from "@/kit";
 import { Choose } from "@/components/form/controls";
 import { Field, Grow } from "@/components/form/fields";
 import { Window } from "@/components/tool/window";
 import { textOf } from "@/lib/files/csv";
 import { zip } from "@/lib/files/zip";
-import { type OutputId, outputOf, outputs } from "@/lib/meta/outputs";
+import { type OutputId, outputs } from "@/lib/meta/outputs";
 import { checkPages, type Column, columns, mostPages, pageFiles, pagesCount, pagesCsv, pagesJson, type PageRow, projectOf, readSheet, rowsFrom, type Sheet } from "@/lib/pages/table";
 import { hand } from "@/state/handover";
 import { kept } from "@/state/keys";
-import { baseOf, coerceList, firstList, type PageList } from "@/state/pages";
+import { baseOf, coerceList, firstList, leftOf, type PageList, siteFor, withoutLeft } from "@/state/pages";
 import { useLocale } from "@/use-locale";
 import { Ledger, type LedgerLine } from "./ledger";
 
@@ -73,8 +73,7 @@ export function ManyPages() {
     const found = rowsFrom(sheet, how === "add" ? list.next : 1);
     const rows = how === "add" ? [...list.rows, ...found.rows] : found.rows;
     const kept = rows.slice(0, mostPages);
-    const origin = found.rows.map(({ url }) => /^https?:\/\/[^/]+/i.exec(url)?.[0]).find(Boolean);
-    doc.set((now) => ({ rows: kept, next: found.next, site: !started || how === "replace" ? { ...now.site, address: origin ?? now.site.address, name: started ? now.site.name : "" } : now.site }));
+    doc.set((now) => ({ rows: kept, next: found.next, site: how === "replace" ? siteFor(now.site, found.rows, lang) : now.site }));
     setPasting(null);
     setEditing(null);
     setMost(batch);
@@ -94,6 +93,7 @@ export function ManyPages() {
     save(zip(files, now), nameOf("zip"));
   };
   const none = !list.rows.length;
+  const left = started ? leftOf(list) : [];
   useCommands([
     { id: "undo", title: "Undo", group: "Pages", keys: "mod+z", run: doc.undo, when: doc.canUndo },
     { id: "redo", title: "Redo", group: "Pages", keys: ["mod+shift+z", "mod+y"], run: doc.redo, when: doc.canRedo },
@@ -159,6 +159,14 @@ export function ManyPages() {
         <SiteField name="Address of the site" value={list.site.address} address placeholder="https://" onChange={(address) => doc.set((now) => ({ ...now, site: { ...now.site, address } }), "address")} />
         <SiteField name="Site name" value={list.site.name} onChange={(name) => doc.set((now) => ({ ...now, site: { ...now.site, name } }), "name")} />
         <SiteField name="Language" value={list.site.lang} address onChange={(next) => doc.set((now) => ({ ...now, site: { ...now.site, lang: next } }), "lang")} />
+        {left.length ? (
+          <p className="many-left">
+            {t("Still from the example: {values}.", { values: new Intl.ListFormat(locale(), { type: "conjunction" }).format(left.map((value) => `“${value}”`)) })}{" "}
+            <button type="button" className="act" onClick={() => doc.set(withoutLeft)}>
+              {left.length > 1 ? "Empty them" : "Empty it"}
+            </button>
+          </p>
+        ) : null}
       </div>
 
       {none ? (
@@ -262,6 +270,7 @@ function TableWindow({ start, fresh, onPick, onTake, onClose }: { start: string;
       </label>
       <textarea
         id={id}
+        data-first=""
         className="desk-text low"
         dir="auto"
         spellCheck={false}

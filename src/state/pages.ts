@@ -13,6 +13,22 @@ export const firstList: PageList = { ...rowsFrom(readSheet(samplePages)), site: 
 /** The settings as a page of its own, so that every export is written by the same code as in the generator. */
 export const baseOf = ({ address, name, lang }: SiteSettings): Project => withMeta(emptyProject(), { canonical: address.trim(), siteName: name, lang: lang.trim(), locale: localeFor(lang) });
 
+const { site: museum } = firstList;
+
+/** A list that replaces another one brings its own site along. What was only said about the example goes with it. */
+export function siteFor(now: SiteSettings, rows: readonly PageRow[], lang: string): SiteSettings {
+  const origin = rows.map(({ url }) => /^https?:\/\/[^/]+/i.exec(url.trim())?.[0]).find(Boolean);
+  const example = now.name === museum.name || now.address === museum.address;
+  return { address: origin ?? (now.address === museum.address ? "" : now.address), name: now.name === museum.name ? "" : now.name, lang: example ? lang : now.lang };
+}
+
+/** What the settings still say about the example, once none of its pages is in the list any more. */
+export function leftOf({ rows, site }: PageList): string[] {
+  if (rows.some(({ url }) => url.startsWith(museum.address))) return [];
+  return [museum.address, museum.name].filter((value) => value === site.address || value === site.name);
+}
+export const withoutLeft = (list: PageList): PageList => ({ ...list, site: { ...list.site, address: list.site.address === museum.address ? "" : list.site.address, name: list.site.name === museum.name ? "" : list.site.name } });
+
 export function coerceList(value: unknown): PageList {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof PageList, unknown>>;
   const word = (one: unknown) => (typeof one === "string" ? one : "");

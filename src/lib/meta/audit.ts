@@ -1,12 +1,12 @@
 // Everything that is missing, badly written or in conflict in the form, with a way to put it right where there is one.
-import { plural, t } from "@/i18n";
+import { locale as visitorLocale, plural, t } from "@/i18n";
 import { buildOne, kinds } from "@/lib/schema/build";
 import { checkNode } from "@/lib/schema/check";
 import { countLetters } from "@/lib/text/measure";
-import { withFiles, withLanguages, withMeta, withSchema } from "./edit";
+import { emptied, valueAt, withFiles, withLanguages, withMeta, withSchema } from "./edit";
 import { readSitemapLines, robotsPath, sitemapEntries, unusablePaths } from "./files";
 import { isLanguageTag, languageFault, languageLinks } from "./languages";
-import { descriptionReport, room, shortened, titleReport, type, withoutSiteName } from "./lengths";
+import { descriptionReport, shortened, titleReport, withoutSiteName } from "./lengths";
 import { effective, limitOf } from "./tags";
 import type { Project, SchemaKind } from "./types";
 import { isAbsoluteUrl, isPrivateAddress, isSvg, originOf, parseUrl, plainUrl, resolveUrl, splitLines } from "./url";
@@ -15,7 +15,12 @@ import { guessCurrency, guessDate, guessPrice, isColour, isCurrency, isRealDate,
 export type IssueLevel = "error" | "warn" | "tip";
 export type Section = "page" | "social" | "picture" | "robots" | "icons" | "languages" | "data" | "files";
 
-export type Fix = { label: string; apply: (project: Project) => Project };
+export type Fix = {
+  label: string;
+  apply: (project: Project) => Project;
+  /** Somebody has to say so: what is written differently afterwards also says something else. */
+  ask?: boolean;
+};
 export type Issue = {
   /** The same as long as the same thing is wrong, so that the list keeps its order while somebody types. */
   id: string;
@@ -43,7 +48,14 @@ export function localeFor(lang: string): string {
 
 const handle = /^@[A-Za-z0-9_]{1,15}$/;
 
-export function audit(project: Project, { picture = null, today = "" }: { picture?: ImageFacts | null; today?: string } = {}): Issue[] {
+export type Facts = {
+  picture?: ImageFacts | null;
+  today?: string;
+  /** Fields that still hold what an example says. */
+  left?: readonly string[];
+};
+
+export function audit(project: Project, { picture = null, today = "", left = [] }: Facts = {}): Issue[] {
   const { meta, schema, files, languages } = project;
   const e = effective(meta);
   const origin = originOf(meta.canonical);
@@ -51,19 +63,32 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   const add = (level: IssueLevel, section: Section, field: string, id: string, text: string, fix?: Fix) => issues.push({ id: `${field}:${id}`, level, section, field, text, fix });
   const set = (label: string, patch: Parameters<typeof withMeta>[1]): Fix => ({ label, apply: (now) => withMeta(now, patch) });
 
+  // What the example says about somebody else
+  for (const part of ["page", "social", "picture", "data"] as const) {
+    const own = left.filter((path) => partOf(path) === part);
+    if (!own.length) continue;
+    const says = own.slice(0, own.length > 3 ? 2 : 3).map((path) => `“${brief(valueAt(project, path))}”`);
+    if (own.length > 3) says.push(plural(own.length - 2, "{count} more", "{count} more"));
+    const values = new Intl.ListFormat(visitorLocale(), { type: "conjunction" }).format(says);
+    issues.push({ id: `example:${part}`, level: "warn", section: part, field: own[0], text: t("Still from the example: {values}.", { values }), fix: { label: own.length > 1 ? t("Empty them") : t("Empty it"), apply: (now) => emptied(now, own) } });
+  }
+
   // What people read first
   const title = titleReport(meta.title);
   if (title.status === "empty") add("error", "page", "title", "none", t("The page has no title."));
   else if (title.status === "long") {
     const alone = withoutSiteName(meta.title, meta.siteName);
-    const fix = alone && titleReport(alone).status !== "long" ? set(t("Leave out the site name"), { title: alone }) : set(t("Shorten it to fit"), { title: shortened(alone || meta.title, type.title, room.title) });
+    const short = shortened(alone || meta.title, "title");
+    const fix = alone && titleReport(alone).status !== "long" ? set(t("Leave out the site name"), { title: alone }) : { ...set(short.label, { title: short.text }), ask: short.torn };
     add("warn", "page", "title", "long", t("The title is about {width}px wide and will probably be cut off in search results.", { width: title.px }), fix);
   } else if (title.status === "short") add("tip", "page", "title", "short", t("The title is short. Most pages have room for 30 to 60 characters."));
 
   const description = descriptionReport(meta.description);
   if (description.status === "empty") add("warn", "page", "description", "none", t("The page has no meta description."));
-  else if (description.status === "long") add("tip", "page", "description", "long", t("The description is {count} characters and will be cut off in search results.", { count: description.chars }), set(t("Shorten it to fit"), { description: shortened(meta.description, type.description, room.description) }));
-  else if (description.status === "short") add("tip", "page", "description", "short", t("The description is short. Aim for 70 to 160 characters."));
+  else if (description.status === "long") {
+    const short = shortened(meta.description, "description");
+    add("tip", "page", "description", "long", t("The description is {count} characters and will be cut off in search results.", { count: description.chars }), { ...set(short.label, { description: short.text }), ask: short.torn });
+  } else if (description.status === "short") add("tip", "page", "description", "short", t("The description is short. Aim for 70 to 160 characters."));
 
   // The address
   const canonical = meta.canonical.trim();
@@ -220,6 +245,19 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   return issues.sort((a, b) => order[a.level] - order[b.level]);
 }
 
+/** The part of the form in which a field stands. */
+const partOf = (path: string): Section => (path.startsWith("schema.") ? "data" : /^(title|description|canonical|siteName|author)$/.test(path) ? "page" : /^ogImage/.test(path) ? "picture" : "social");
+
+/** The beginning of a value, long enough to know it again. */
+function brief(value: string): string {
+  const text = value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\s+/g, " ").trim();
+  const letters = Array.from(text);
+  if (letters.length <= 36) return text;
+  const start = letters.slice(0, 34).join("");
+  // A sentence ends with a whole word, an address has none.
+  return start.includes(" ") ? `${start.slice(0, start.lastIndexOf(" ")).replace(/[\s,;:.]+$/, "")} …` : `${start}…`;
+}
+
 /** The calendar day of a date that is written in one of the forms for robots. */
 const dayOf = (value: string): string => (isRealDate(value) ? value.slice(0, 10) : new Date(Date.parse(`${value.replace(/^[a-z]+,? /i, "").replaceAll("-", " ").split(" ").slice(0, 3).join(" ")} UTC`)).toISOString().slice(0, 10));
 
@@ -257,13 +295,13 @@ function schemaFix(project: Project, kind: SchemaKind, path: string): Fix | unde
   return guess && guess !== value.trim() ? { label: t("Write it as {value}", { value: guess }), apply: (now) => withSchema(now, kind, { [key]: guess }) } : undefined;
 }
 
-/** All fixes one after the other. A later one sees what an earlier one has changed. */
-export function fixAll(project: Project, facts: Parameters<typeof audit>[1] = {}): { project: Project; count: number } {
+/** All fixes one after the other. A later one sees what an earlier one has changed. `shown` is the page as its visitor reads it, with the example texts in their language. */
+export function fixAll(project: Project, facts: Facts = {}, shown: (project: Project) => Project = (one) => one): { project: Project; count: number } {
   let now = project;
   let count = 0;
   const done = new Set<string>();
   for (let round = 0; round < 80; round += 1) {
-    const next = audit(now, facts).find((issue) => issue.fix && isSafe(issue) && !done.has(issue.id));
+    const next = audit(shown(now), facts).find((issue) => issue.fix && isSafe(issue) && !done.has(issue.id));
     if (!next?.fix) break;
     done.add(next.id);
     now = next.fix.apply(now);
@@ -272,5 +310,5 @@ export function fixAll(project: Project, facts: Parameters<typeof audit>[1] = {}
   return { project: now, count };
 }
 
-/** Whether a page may be found is a decision and not a mistake: these are only changed one by one. */
-export const isSafe = (issue: Issue): boolean => !["robotsIndex:off", "robotsMode:block", "noarchive:old", "sitemapUrls:noindex", "unavailableAfter:past"].includes(issue.id);
+/** Whether a page may be found is a decision and not a mistake, and so is what becomes of an example or of half a sentence: these are only changed one by one. */
+export const isSafe = (issue: Issue): boolean => !issue.fix?.ask && !issue.id.startsWith("example:") && !["robotsIndex:off", "robotsMode:block", "noarchive:old", "sitemapUrls:noindex", "unavailableAfter:past"].includes(issue.id);

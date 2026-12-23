@@ -54,6 +54,12 @@
 [data-field="canonical"] .grow {
   color: var(--green);
 }
+/* Still from the example: it reads like a suggestion until somebody writes over it. */
+.entry[data-left] :is(.grow, input, textarea),
+.row-card :is(input[data-left], .grow:has([data-left])) {
+  color: var(--soft);
+  font-style: italic;
+}
 .entries {
   display: flex;
   flex-wrap: wrap;

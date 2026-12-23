@@ -1,7 +1,7 @@
 "use client";
 import { Check, ClipboardPaste, FileUp, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
+import { type Ref, useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
 import { type Essay, gradeEssay, type Mark } from "@/lib/essay/grade";
@@ -17,10 +17,13 @@ import { useLocale } from "@/use-locale";
 /** More text than any page has. Beyond it a browser starts to stutter. */
 const mostLetters = 5_000_000;
 
+const Cost = ({ lost }: { lost: number }) => (lost ? <span className="essay-lost">{plural(lost, "Costs {count} point.", "Costs {count} points.")}</span> : null);
 const Remark = ({ mark }: { mark: Mark }) => (
   <li data-tone={mark.tone}>
     {mark.tone === "good" ? <Check size={18} strokeWidth={3} aria-label={t("Good")} role="img" /> : null}
-    <span className={mark.tone === "good" ? "hidden-text" : undefined}>{mark.text}</span>
+    <span className={mark.tone === "good" ? "hidden-text" : undefined}>
+      {mark.text} <Cost lost={mark.lost} />
+    </span>
   </li>
 );
 
@@ -69,7 +72,7 @@ export function EssaySheet({ essay }: { essay: Essay }) {
             <ul className="essay-remarks">
               <li data-tone="wrong">
                 <span>
-                  {text} <span className="essay-lost">{plural(lost, "Costs {count} point.", "Costs {count} points.")}</span>
+                  {text} <Cost lost={lost} />
                 </span>
               </li>
             </ul>
@@ -84,10 +87,10 @@ export function EssaySheet({ essay }: { essay: Essay }) {
 }
 
 /** The mark at the end, ringed twice by hand. */
-export function Grade({ essay }: { essay: Essay }) {
+function Grade({ essay, ref }: { essay: Essay; ref: Ref<HTMLDivElement> }) {
   const wrong = toCorrect(essay);
   return (
-    <div className="grade" data-good={essay.score >= 85 || undefined} role="status" translate="no">
+    <div ref={ref} tabIndex={-1} className="grade" data-good={essay.score >= 85 || undefined} role="status" translate="no">
       <span className="grade-ring">
         <svg viewBox="0 0 220 132" aria-hidden="true">
           <path d="M121 13C62 6 12 28 11 67c-1 40 52 55 104 52 55-3 96-25 94-58C207 26 152 9 92 16" />
@@ -115,6 +118,7 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
   const router = useRouter();
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
+  const mark = useRef<HTMLDivElement>(null);
   const { text, writing } = state;
   const later = useDeferredValue(text);
   const essay = useMemo(() => gradeEssay(later), [later]);
@@ -126,6 +130,11 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
     hand({ project: sample ? exampleProject(project) : project, picture: null, before: text });
     router.push("/generator/");
   };
+  /** The mark gets the focus, so that it is read out and the next Tab leads on from there. */
+  const show = (words: string) => {
+    onState({ text: words, writing: false });
+    requestAnimationFrame(() => mark.current?.focus({ preventScroll: true }));
+  };
   return (
     <div className="desk">
       {writing ? (
@@ -134,6 +143,7 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
           <textarea
             ref={area}
             id={id}
+            data-first=""
             className="desk-text"
             dir="ltr"
             spellCheck={false}
@@ -141,6 +151,14 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
             value={text}
             maxLength={mostLetters}
             onChange={(event) => onState({ text: event.target.value, writing: true })}
+            // A whole page comes back corrected at once. A few words that are added stay in the text.
+            onPaste={(event) => {
+              const { selectionStart, selectionEnd } = event.currentTarget;
+              const words = event.clipboardData.getData("text/plain").slice(0, mostLetters);
+              if (selectionEnd - selectionStart < text.length || !hasTags(readHead(words))) return;
+              event.preventDefault();
+              show(words);
+            }}
             placeholder={'<head>\n  <title>…</title>\n  <meta name="description" content="…">\n</head>'}
           />
           <p className="desk-tip">Open the page, show its source with Ctrl+U, select everything and copy it. Nothing in it is run or loaded.</p>
@@ -151,18 +169,19 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
         {writing && !readable ? (
           <p className="desk-empty">{text.trim() ? "There are no tags in this text yet. It should have a <title> or a <meta>." : "The mark appears here while you paste."}</p>
         ) : (
-          <Grade essay={essay} />
+          <Grade essay={essay} ref={mark} />
         )}
         <div className="desk-acts">
-          <button type="button" className={onLoad ? "btn main" : "btn"} disabled={!readable} onClick={load}>
-            Load these tags into the form
-          </button>
           {writing ? (
-            <button type="button" className="act" disabled={!readable} onClick={() => onState({ text, writing: false })}>
+            <button type="button" className={onLoad ? "btn" : "btn main"} disabled={!readable} onClick={() => show(text)}>
               <Pencil size={17} aria-hidden="true" />
               Show the marks
             </button>
-          ) : (
+          ) : null}
+          <button type="button" className={onLoad ? "btn main" : "btn"} disabled={!readable} onClick={load}>
+            Load these tags into the form
+          </button>
+          {writing ? null : (
             <button
               type="button"
               className="act"

@@ -49,6 +49,21 @@ describe("marking a head", () => {
     // Counted by hand: 100, less 65 for what is listed above.
     expect(essay.score).toBe(35);
   });
+  it("names every point that is missing at one of its remarks", () => {
+    const costs = (html: string) => {
+      const { marks, gaps, score } = gradeEssay(html);
+      const named = [...marks, ...gaps].filter(({ lost }) => lost).map(({ id, lost }) => `${id.replace(/-\d+$/, "")} ${lost}`);
+      expect([...marks, ...gaps].reduce((sum, { lost }) => sum + lost, 0)).toBe(100 - score);
+      return named;
+    };
+    expect(costs(flawedHead)).toEqual(["lang 3", "title 3", "indexable 6", "canonical 5", "ogImage 8", "head 8", "twice-description 3", "data 5", "viewport 5", "ogDescription 3", "ogImageSize 1", "ogImageAlt 3", "ogUrl 3", "ogType 2", "siteName 1", "card 3", "icon 3"]);
+    // A page without a title loses the points for its length as well, and one without a picture those for size and words.
+    expect(costs(good.replace(/<title>.*<\/title>/, ""))).toEqual(["title 14"]);
+    expect(costs(good.replace(/ {2}<meta name="description".*\n/, ""))).toEqual(["description 11"]);
+    expect(costs(good.replace(/ {2}<meta property="og:image.*\n/g, ""))).toEqual(["ogImage 14"]);
+    expect(costs(good.replace("</head>", '<title>Two</title><title>Three</title><meta name="description" content="Two"><meta property="og:type" content="website"></head>'))).toEqual(["twice-<title> 3", "twice-description 3"]);
+    for (const html of ["", "hello there", "<title></title>", "<html><meta charset=latin1><img>", "</head><body><link rel=canonical href=/a><title>Late</title>", '<script type="application/ld+json">{"@type":"Event",}</script>']) costs(html);
+  });
   it("marks exactly the words that get lost", () => {
     const lost = gradeEssay(swap("How to Apologise to a Cat You Have Stepped On<", "How to Apologise to a Cat You Have Just Stepped On &amp; Other Small Regrets<")).marks.find(({ id }) => id === "title");
     expect(lost?.tone).toBe("doubt");

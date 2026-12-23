@@ -23,6 +23,8 @@ export type Mark = {
   to: number;
   line: number;
   text: string;
+  /** The points it costs. Some remarks cost none. */
+  lost: number;
 };
 
 export type Gap = { id: CheckId; tag: string; text: string; lost: number };
@@ -52,6 +54,11 @@ export const weights = {
   data: 5,
 } as const;
 export type CheckId = keyof typeof weights;
+/** Without a title there is no length of a title either. What is missing pays for both. */
+const partOf: Partial<Record<CheckId, CheckId>> = { titleLength: "title", descriptionLength: "description", ogImageSize: "ogImage", ogImageAlt: "ogImage" };
+const checks: Partial<Record<string, CheckId>> = { open: "head", below: "head", title: "titleLength", description: "descriptionLength" };
+/** The check that a remark is about, for remarks that cost points. */
+const checkOf = (id: string): string => checks[id.replace(/-.*/s, "")] ?? id.replace(/-.*/s, "");
 
 export type Essay = {
   head: Head;
@@ -94,8 +101,8 @@ export function gradeEssay(html: string): Essay {
   const marks: Mark[] = [];
   const gaps: Gap[] = [];
   const points = Object.fromEntries(Object.keys(weights).map((id) => [id, 0])) as Record<CheckId, number>;
-  const mark = (id: string, tone: Tone, where: { from: number; to: number }, text: string) => marks.push({ id, tone, ...where, line: head.lineAt(where.from), text });
-  const gap = (id: CheckId, tag: string, text: string) => gaps.push({ id, tag, text, lost: weights[id] });
+  const mark = (id: string, tone: Tone, where: { from: number; to: number }, text: string) => marks.push({ id, tone, ...where, line: head.lineAt(where.from), text, lost: 0 });
+  const gap = (id: CheckId, tag: string, text: string) => gaps.push({ id, tag, text, lost: 0 });
   const full = (id: CheckId) => (points[id] = weights[id]);
 
   // What ends the head too early
@@ -219,8 +226,11 @@ export function gradeEssay(html: string): Essay {
   ].filter(({ found }) => found.length > 1);
   full("once");
   for (const { name, found } of twice) {
-    points.once = Math.max(0, points.once - 3);
+    const cost = Math.min(3, points.once);
+    points.once -= cost;
+    const before = marks.length;
     for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), name === 'rel="canonical"' ? t("There is already a canonical address in line {line}. When two of them differ, Google may ignore both.", { line: found[0].part.line }) : t("“{name}” is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
+    marks[before].lost = cost;
   }
 
   // Link cards
@@ -312,6 +322,12 @@ export function gradeEssay(html: string): Essay {
   }
 
   const score = Object.values(points).reduce((sum, one) => sum + one, 0);
+  // Every missing point stands beside one of the remarks, so that a reader can add them up.
+  for (const id of Object.keys(weights) as CheckId[]) {
+    if (id === "once") continue;
+    const at = gaps.find((one) => one.id === id) ?? marks.find((one) => one.tone !== "good" && checkOf(one.id) === id) ?? gaps.find((one) => one.id === partOf[id]);
+    if (at) at.lost += weights[id] - points[id];
+  }
   const lost = new Set(below.map((part) => part.from));
   marks.splice(0, marks.length, ...marks.filter(({ tone, from }) => tone !== "good" || !lost.has(from)));
   marks.sort((a, b) => a.from - b.from || a.to - b.to);

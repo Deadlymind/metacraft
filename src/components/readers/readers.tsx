@@ -164,10 +164,10 @@ export function FeedPost({ reading, picture }: Props) {
     <div className="drawing post" data-box="">
       <span className="post-who">
         <span className="post-face" aria-hidden="true" translate="no">
-          NQ
+          TL
         </span>
         <span>
-          <b translate="no">Nell Quill</b>
+          <b translate="no">Tove Lind</b>
           <span className="post-when">2 hours ago</span>
         </span>
       </span>

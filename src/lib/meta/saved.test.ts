@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { classicPage, classicProjects, clearClassic, isUntouched } from "./classic";
+import { classicPage, classicProjects, clearClassic } from "./classic";
 import { buildPreset, presets } from "./presets";
 import { coerceShelf, freeName, layIn, putBack, putIn, type SavedProject, takeOut } from "./shelf";
 import { coerceProject, emptyProject } from "./types";
