@@ -5,12 +5,12 @@ import { checkNode } from "@/lib/schema/check";
 import { countLetters } from "@/lib/text/measure";
 import { emptied, valueAt, withFiles, withLanguages, withMeta, withSchema } from "./edit";
 import { readSitemapLines, robotsPath, sitemapEntries, unusablePaths } from "./files";
-import { isLanguageTag, languageFault, languageLinks } from "./languages";
+import { isLanguageTag, languageFault, languageLinks, sameLanguage } from "./languages";
 import { descriptionReport, shortened, titleReport, withoutSiteName } from "./lengths";
 import { effective, limitOf } from "./tags";
 import type { Project, SchemaKind } from "./types";
 import { isAbsoluteUrl, isPrivateAddress, isSvg, originOf, parseUrl, plainUrl, resolveUrl, splitLines } from "./url";
-import { guessCurrency, guessDate, guessPrice, isColour, isCurrency, isRealDate, isRobotsDate } from "./values";
+import { guessCurrency, guessDate, guessPrice, hasPassed, isColour, isCurrency, isRealDate, isRobotsDate } from "./values";
 
 export type IssueLevel = "error" | "warn" | "tip";
 export type Section = "page" | "social" | "picture" | "robots" | "icons" | "languages" | "data" | "files";
@@ -37,13 +37,15 @@ export type ImageFacts = { width: number; height: number; bytes?: number };
 
 const regions: Record<string, string> = {
   en: "US", fr: "FR", ar: "SA", tr: "TR", es: "ES", de: "DE", it: "IT", pt: "BR", nl: "NL", pl: "PL", ru: "RU", uk: "UA", hi: "IN", bn: "BD",
-  id: "ID", vi: "VN", ja: "JP", ko: "KR", zh: "CN", ur: "PK", sv: "SE", da: "DK", nb: "NO", no: "NO", fi: "FI", cs: "CZ", el: "GR", he: "IL", hu: "HU", ro: "RO", th: "TH", fa: "IR",
+  id: "ID", vi: "VN", ja: "JP", ko: "KR", zh: "CN", ur: "PK", sv: "SE", da: "DK", nb: "NO", nn: "NO", fi: "FI", cs: "CZ", el: "GR", he: "IL", hu: "HU", ro: "RO", th: "TH", fa: "IR",
 };
 /** `en-GB` as `en_GB`, and `de` with the country most of its readers live in, or "". */
 export function localeFor(lang: string): string {
-  const [language, ...rest] = lang.trim().split(/[-_]/);
-  const country = rest.find((one) => /^[a-z]{2}$/i.test(one)) ?? regions[language?.toLowerCase()];
-  return language && country ? `${language.toLowerCase()}_${country.toUpperCase()}` : "";
+  const [first, ...rest] = lang.trim().toLowerCase().split(/[-_]/);
+  // Facebook knows Norwegian by its two forms only, and has es_LA for the Spanish of all Latin America.
+  const language = first === "no" ? "nb" : first;
+  const country = rest.find((one) => /^[a-z]{2}$/.test(one)) ?? (language === "es" && rest.includes("419") ? "la" : language === "zh" && rest.includes("hant") ? "tw" : regions[language]);
+  return language && country ? `${language}_${country.toUpperCase()}` : "";
 }
 
 const handle = /^@[A-Za-z0-9_]{1,15}$/;
@@ -107,7 +109,7 @@ export function audit(project: Project, { picture = null, today = "", left = [] 
   if (!lang) add("tip", "page", "lang", "none", t("No language set. Add one so the root element can carry a lang attribute."));
   else if (!isLanguageTag(lang)) add("warn", "page", "lang", "form", t('"{lang}" does not look like a language tag. Use a form such as en or en-GB.', { lang }), isLanguageTag(lang.replaceAll("_", "-")) ? set(t("Write it as {value}", { value: lang.replaceAll("_", "-") }), { lang: lang.replaceAll("_", "-") }) : undefined);
   if (locale && !/^[a-z]{2,3}_[A-Z]{2}$/.test(locale)) add("warn", "page", "locale", "form", t('The Open Graph locale should look like en_US (language_TERRITORY), not "{locale}".', { locale }), localeFor(locale) ? set(t("Write it as {value}", { value: localeFor(locale) }), { locale: localeFor(locale) }) : undefined);
-  else if (lang && locale && lang.split(/[-_]/)[0].toLowerCase() !== locale.split("_")[0].toLowerCase()) add("warn", "page", "locale", "other", t("The language ({lang}) and the Open Graph locale ({locale}) point to different languages.", { lang, locale }), better ? set(t("Write it as {value}", { value: better }), { locale: better }) : undefined);
+  else if (lang && locale && !sameLanguage(lang, locale)) add("warn", "page", "locale", "other", t("The language ({lang}) and the Open Graph locale ({locale}) point to different languages.", { lang, locale }), better ? set(t("Write it as {value}", { value: better }), { locale: better }) : undefined);
   if (meta.themeColor.trim() && !isColour(meta.themeColor)) add("warn", "page", "themeColor", "form", t("The theme colour is not a valid CSS colour."));
   if (!meta.siteName.trim()) add("tip", "page", "siteName", "none", t("No site name. Link cards show it above the title when it is set."));
 
@@ -136,7 +138,7 @@ export function audit(project: Project, { picture = null, today = "", left = [] 
   if (until && !isRobotsDate(until)) {
     const guess = guessDate(until);
     add("error", "robots", "unavailableAfter", "form", t("Write the last day like 2026-12-31. Crawlers ignore a date they cannot read."), guess ? set(t("Write it as {value}", { value: guess }), { unavailableAfter: guess }) : undefined);
-  } else if (until && today && dayOf(until) < today) add("warn", "robots", "unavailableAfter", "past", t("The last day has passed, so search engines drop the page."), set(t("Remove the date"), { unavailableAfter: "" }));
+  } else if (hasPassed(until, today)) add("warn", "robots", "unavailableAfter", "past", t("The last day has passed, so search engines drop the page."), set(t("Remove the date"), { unavailableAfter: "" }));
 
   // The picture
   const [width, height] = [meta.ogImageWidth, meta.ogImageHeight].map((one) => Number(one.trim() || 0));
@@ -261,9 +263,6 @@ function brief(value: string): string {
   // A sentence ends with a whole word, an address has none.
   return start.includes(" ") ? `${start.slice(0, start.lastIndexOf(" ")).replace(/[\s,;:.]+$/, "")} …` : `${start}…`;
 }
-
-/** The calendar day of a date that is written in one of the forms for robots. */
-const dayOf = (value: string): string => (isRealDate(value) ? value.slice(0, 10) : new Date(Date.parse(`${value.replace(/^[a-z]+,? /i, "").replaceAll("-", " ").split(" ").slice(0, 3).join(" ")} UTC`)).toISOString().slice(0, 10));
 
 /** Whether a rule of robots.txt covers this path: `*` stands for anything, `$` for the end. */
 export function blocks(rule: string, path: string): boolean {

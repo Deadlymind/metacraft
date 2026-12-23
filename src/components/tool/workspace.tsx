@@ -14,6 +14,7 @@ import { type OutputId, outputOf, outputs, renderPage } from "@/lib/meta/outputs
 import { leftovers } from "@/lib/meta/leftovers";
 import { buildPreset, exampleProject, localizedProject, presets } from "@/lib/meta/presets";
 import { coerceProject, type Project, type SchemaKind } from "@/lib/meta/types";
+import { calendarDay } from "@/lib/meta/values";
 import { type ReaderId, readingOf, remarks } from "@/lib/readers/model";
 import { buildJsonLd } from "@/lib/schema/build";
 import { keepEarlier } from "@/state/earlier";
@@ -36,7 +37,6 @@ type Open = "new" | "import" | "projects" | "maker" | "links" | null;
 type Remote = { address: string; width: number; height: number };
 
 const formatKey = "metacraft-format";
-const dayOf = (date: Date): string => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
 
 const widths = { medium: "(min-width: 860px)", wide: "(min-width: 1240px)" };
 const watchWidth = (tell: () => void) => {
@@ -86,7 +86,7 @@ export function Workspace() {
   const [desk, setDesk] = useState<DeskState>(emptyDesk);
   const [remote, setRemote] = useState<Remote | null>(null);
   const [jump, setJump] = useState<{ field: string; count: number } | null>(null);
-  const [today] = useState(() => dayOf(new Date()));
+  const [today] = useState(() => calendarDay(new Date()));
   /** Set once everything is open that the address or another page asked for. "same" is the page of the classic design as it came. */
   const [begun, setBegun] = useState<"same" | "own" | null>(null);
   const width = useSyncExternalStore(watchWidth, widthNow, () => "wide" as const);

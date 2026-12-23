@@ -90,6 +90,9 @@ describe("what is allowed is not marked", () => {
     ["tags between the head and the body", "</head>", '</head><meta name="author" content="Nell Quill">'],
     ["several pictures", '<meta property="og:image:width"', '<meta property="og:image" content="https://example.com/b.jpg"><meta property="og:image:width"'],
     ["card tags written with property", '<meta name="twitter:card"', '<meta property="twitter:card"'],
+    ["a small picture on a small card, and the sizes of several pictures", '<meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:image:alt" content="A grey cat looks away">\n  <meta name="twitter:card" content="summary_large_image">', '<meta property="og:image:width" content="400">\n  <meta property="og:image:height" content="400">\n  <meta property="og:image:alt" content="A grey cat looks away">\n  <meta name="twitter:card" content="summary">'],
+    ["the size of a second picture", '<meta property="og:image:width" content="1200">', '<meta property="og:image" content="https://example.com/b.jpg"><meta property="og:image:width" content="100">'],
+    ["Norwegian under its two names", 'lang="en"', 'lang="no"><meta property="og:locale" content="nb_NO"'],
     ["an icon with a script beside it", '<link rel="icon"', '<script async src="/a.js"></script><noscript><link rel="stylesheet" href="/a.css"></noscript><link rel="icon"'],
   ])("%s", (_, from, to) => {
     expect(remarks(swap(from, to))).toEqual([]);
@@ -107,11 +110,23 @@ describe("what is wrong is marked", () => {
     ["a script that is never closed", ["</script>", ""], ["20 wrong open", "21 wrong data"], 89],
     ["a small picture tag with name", ['property="og:type"', 'name="og:type"'], ["10 doubt name"], 100],
     ["no index", ['<link rel="icon"', '<meta name="googlebot" content="none"><link rel="icon"'], ["9 wrong indexable"], 94],
+    ["an address with a part of the page", ['<link rel="canonical" href="https://example.com/cats/"', '<link rel="canonical" href="https://example.com/cats/#blink"'], ["8 doubt canonical"], 99],
+    ["a picture that Facebook does not take", ['content="630"', 'content="150"'], ["17 wrong ogImage"], 92],
+    ["a small picture on a large card", ['content="1200"', 'content="500"'], ["16 doubt ogImage"], 98],
+    ["a picture without its height", ['  <meta property="og:image:height" content="630">\n', ""], [], 99],
+    ["a locale with a hyphen", ['<link rel="icon"', '<meta property="og:locale" content="en-GB"><link rel="icon"'], ["9 doubt locale"], 100],
+    ["a language and a locale that differ", ['<link rel="icon"', '<meta property="og:locale" content="de_DE"><link rel="icon"'], ["9 doubt locale"], 100],
     ["two addresses that differ", ['property="og:url" content="https://example.com/cats/"', 'property="og:url" content="https://example.com/dogs/"'], ["13 doubt ogUrl"], 98],
   ] as [string, [string, string], string[], number][])("%s", (_, [from, to], expected, score) => {
     const html = swap(from, to);
     expect(remarks(html)).toEqual(expected);
     expect(gradeEssay(html).score).toBe(score);
+  });
+  it("a last day that has passed", () => {
+    const html = swap('<link rel="icon"', '<meta name="robots" content="max-snippet:80, unavailable_after: 31 Oct 2026"><link rel="icon"');
+    expect(gradeEssay(html, "2026-10-31").score).toBe(100);
+    const late = gradeEssay(html, "2026-11-01");
+    expect([late.score, late.marks.filter(({ tone }) => tone === "wrong").map(({ id, line }) => `${line} ${id}`)]).toEqual([94, ["9 indexable"]]);
   });
   it("addresses that only the author can open", () => {
     expect(["http://localhost:3000/", "https://192.168.0.4/a", "http://127.0.0.1", "https://shop.test/", "http://172.16.0.9/", "http://172.32.0.9/", "https://example.com/", "https://10.example.com/"].map(isPrivateAddress)).toEqual([true, true, true, true, true, false, false, false]);

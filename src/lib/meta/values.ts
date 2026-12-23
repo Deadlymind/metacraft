@@ -2,6 +2,9 @@
 
 const date = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
+/** A date in the form 2026-12-31, by the clock of the visitor. */
+export const calendarDay = (date: Date): string => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+
 /** ISO 8601 in form, and a day and time that exist (not 2026-13-45 or 30 February). */
 export function isRealDate(value: string): boolean {
   if (!date.test(value)) return false;
@@ -24,6 +27,12 @@ export const isRobotsDate = (value: string): boolean => {
   const clean = value.trim();
   return isRealDate(clean) || (/^([a-z]{3,9},? )?\d{1,2}[ -][a-z]{3}[ -](\d{2}|\d{4})( \d{2}:\d{2}(:\d{2})?( ([a-z]{1,4}|[+-]\d{4}))?)?$/i.test(clean) && !Number.isNaN(Date.parse(clean.replace(/^[a-z]+,? /i, "").replaceAll(/-(?=[a-z\d])/gi, " "))));
 };
+
+/** The calendar day of a date that is written in one of the forms for robots. */
+const dayOf = (value: string): string => (isRealDate(value) ? value.slice(0, 10) : new Date(Date.parse(`${value.replace(/^[a-z]+,? /i, "").replaceAll("-", " ").split(" ").slice(0, 3).join(" ")} UTC`)).toISOString().slice(0, 10));
+
+/** Whether the last day of a page lies behind us. Without `today` nobody knows. */
+export const hasPassed = (until: string, today: string): boolean => Boolean(today) && isRobotsDate(until) && dayOf(until) < today;
 
 /** `14.3.2026` or `3/14/2026` as `2026-03-14`, or "" when the day and the month could be either way round. */
 export function guessDate(value: string): string {

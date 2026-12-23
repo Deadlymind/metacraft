@@ -88,6 +88,8 @@ describe("the ways to put it right", () => {
     expect(fixed(page({ ogType: "product", productPrice: "5", productCurrency: "€" }), "productCurrency:form").meta.productCurrency).toBe("EUR");
     expect(fixed(page({ lang: "en_GB" }), "lang:form").meta.lang).toBe("en-GB");
     expect(fixed(page({ lang: "de", locale: "en_US" }), "locale:other").meta.locale).toBe("de_DE");
+    // One language under two names
+    for (const [lang, locale] of [["no", "nb_NO"], ["fil", "tl_PH"], ["iw", "he_IL"], ["zh-Hant", "zh_TW"], ["en-GB", "en_US"]]) expect(audit(page({ lang, locale })).filter(({ id }) => id.startsWith("locale"))).toEqual([]);
   });
   it("do not guess where there are two ways to read it", () => {
     expect(audit(page({ unavailableAfter: "3/4/2027" }), { today }).find(({ id }) => id === "unavailableAfter:form")?.fix).toBeUndefined();
@@ -161,4 +163,6 @@ it("names the date that nobody can read, and offers the one that was probably me
 
 it("knows a country for a language, and keeps the one that is named", () => {
   expect(["en", "en-GB", "pt", "zh-Hant-TW", "uk", "xx", ""].map(localeFor)).toEqual(["en_US", "en_GB", "pt_BR", "zh_TW", "uk_UA", "", ""]);
+  // Traditional Chinese, the Spanish of Latin America and Norwegian have names of their own.
+  expect(["zh", "zh-Hans", "zh-Hant", "zh-HK", "es", "es-419", "es-MX", "no", "nb-NO", "nn"].map(localeFor)).toEqual(["zh_CN", "zh_CN", "zh_TW", "zh_HK", "es_ES", "es_LA", "es_MX", "nb_NO", "nb_NO", "nn_NO"]);
 });

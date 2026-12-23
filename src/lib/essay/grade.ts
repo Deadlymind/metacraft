@@ -5,10 +5,11 @@ import { attribute, type Part } from "@/lib/head/scan";
 import { charsets, everything, type Found, type Head, isJsonLd, jsonBlocks, links, metas, readHead, strayInNoscript, titles, type Value } from "@/lib/head/read";
 import { type Fault, jsonFault } from "@/lib/head/json";
 import { checkNode, familyOf, nodesOf, typesOf } from "@/lib/schema/check";
-import { isLanguageTag, languageFault } from "@/lib/meta/languages";
+import { isLanguageTag, languageFault, sameLanguage } from "@/lib/meta/languages";
 import { descriptionReport, titleReport } from "@/lib/meta/lengths";
 import { robotsRules } from "@/lib/meta/import";
-import { isAbsoluteUrl, isPrivateAddress, isSvg, plainUrl } from "@/lib/meta/url";
+import { isAbsoluteUrl, isPrivateAddress, isSvg, parseUrl, plainUrl } from "@/lib/meta/url";
+import { hasPassed } from "@/lib/meta/values";
 
 export type Tone = "good" | "doubt" | "wrong";
 
@@ -99,7 +100,8 @@ const faults: Record<Fault, string> = {
 };
 export const faultText = (fault: Fault): string => t(faults[fault]);
 
-export function gradeEssay(html: string): Essay {
+/** `today` is the day in the form 2026-12-31. Without it, a last day that has passed is not noticed. */
+export function gradeEssay(html: string, today = ""): Essay {
   const head = readHead(html);
   const marks: Mark[] = [];
   const gaps: Gap[] = [];
@@ -210,13 +212,18 @@ export function gradeEssay(html: string): Essay {
   } else if (/^http:/i.test(canonical.value)) {
     points.canonical = 4;
     mark("canonical", "doubt", valueOf(canonical.part, "href"), t("http:// is the address without encryption. Use https:// if the site has it."));
+  } else if (parseUrl(canonical.value)?.hash) {
+    points.canonical = 4;
+    mark("canonical", "doubt", valueOf(canonical.part, "href"), t("The canonical URL contains a #fragment, which search engines ignore."));
   } else {
     full("canonical");
     mark("canonical", "good", range(canonical.part), t("The address that counts."));
   }
   const robots = [...metas(head, "robots"), ...metas(head, "googlebot")];
   const hidden = robots.find(({ value }) => robotsRules([value]).some((rule) => /^(noindex|none)$/i.test(rule)));
+  const over = robots.find(({ value }) => robotsRules([value]).some((rule) => /^unavailable_after\s*:/i.test(rule) && hasPassed(rule.slice(rule.indexOf(":") + 1).trim(), today)));
   if (hidden) mark("indexable", "wrong", valueOf(hidden.part, "content"), t("Keeps the page out of search results. Right for drafts, wrong for a page that should be found."));
+  else if (over) mark("indexable", "wrong", valueOf(over.part, "content"), t("The last day has passed, so search engines drop the page."));
   else full("indexable");
 
   // Everything that may stand here only once
@@ -245,6 +252,12 @@ export function gradeEssay(html: string): Essay {
   if (og("ogTitle", "og:title", t("Link cards fall back to the title of the page, with everything that hangs on it."))) full("ogTitle");
   if (og("ogDescription", "og:description", t("Link cards show no text, or take the first one they find."))) full("ogDescription");
   const picture = metas(head, "og:image", "og:image:url", "og:image:secure_url").find(({ value }) => value);
+  const [wide, tall] = ["og:image:width", "og:image:height"].map((name) => metas(head, name).find(({ value }) => /^[1-9]\d*$/.test(value)));
+  // With several pictures nobody knows here whose size it is.
+  const alone = metas(head, "og:image").length < 2;
+  const below200 = alone && wide && tall ? [wide, tall].find(({ value }) => Number(value) < 200) : undefined;
+  const large = metas(head, "twitter:card").some(({ value }) => value === "summary_large_image");
+  const belowLarge = alone && large && wide && tall ? (Number(wide.value) < 600 ? wide : Number(tall.value) < 315 ? tall : undefined) : undefined;
   if (!picture) gap("ogImage", '<meta property="og:image" content="https://…">', metas(head, "twitter:image", "twitter:image:src").some(({ value }) => value) ? t("X and a few others read twitter:image. Most apps look for og:image and show no picture.") : t("Shared links will have no picture."));
   else {
     const where = valueOf(picture.part, "content");
@@ -258,13 +271,18 @@ export function gradeEssay(html: string): Essay {
     } else if (/^http:/i.test(picture.value)) {
       points.ogImage = 8;
       mark("ogImage", "doubt", where, t("Some apps refuse pictures that do not come over https."));
+    } else if (below200) {
+      points.ogImage = 2;
+      mark("ogImage", "wrong", valueOf(below200.part, "content"), t("The image is smaller than 200 × 200. Facebook does not take pictures below that size."));
+    } else if (belowLarge) {
+      points.ogImage = 8;
+      mark("ogImage", "doubt", valueOf(belowLarge.part, "content"), t("The image is smaller than 600 × 315, so large cards may fall back to a small thumbnail."));
     } else {
       full("ogImage");
       mark("ogImage", "good", range(picture.part), t("A picture for link cards."));
     }
   }
-  const sizes = metas(head, "og:image:width", "og:image:height").filter(({ value }) => /^\d+$/.test(value));
-  if (picture && sizes.length < 2) gap("ogImageSize", '<meta property="og:image:width" content="1200">', t("With the width and the height, the card can be drawn before the picture has arrived."));
+  if (picture && !(wide && tall)) gap("ogImageSize", '<meta property="og:image:width" content="1200">', t("With the width and the height, the card can be drawn before the picture has arrived."));
   else if (picture) full("ogImageSize");
   if (picture && !metas(head, "og:image:alt", "twitter:image:alt").some(({ value }) => value)) gap("ogImageAlt", '<meta property="og:image:alt" content="…">', t("People who cannot see the picture hear nothing about it."));
   else if (picture) full("ogImageAlt");
@@ -315,6 +333,9 @@ export function gradeEssay(html: string): Essay {
   }
 
   // Leftovers that cost nothing
+  const locale = metas(head, "og:locale").find(({ value }) => value);
+  if (locale && !/^[a-z]{2,3}_[A-Z]{2}$/.test(locale.value)) mark("locale", "doubt", valueOf(locale.part, "content"), t('The Open Graph locale should look like en_US (language_TERRITORY), not "{locale}".', { locale: locale.value }));
+  else if (locale && head.lang && isLanguageTag(head.lang) && !sameLanguage(head.lang, locale.value)) mark("locale", "doubt", valueOf(locale.part, "content"), t("The language ({lang}) and the Open Graph locale ({locale}) point to different languages.", { lang: head.lang.trim(), locale: locale.value }));
   for (const { part } of metas(head, "keywords")) mark(`keywords-${part.from}`, "doubt", range(part), t("Google does not use this tag."));
   for (const { part, value } of links(head, "alternate")) {
     const lang = attribute(part, "hreflang");

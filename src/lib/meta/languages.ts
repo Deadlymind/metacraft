@@ -20,6 +20,14 @@ const isLanguage = (code: string) => languages.has(code.toLowerCase());
 /** Whether a `lang` has the form of BCP 47, in which capitals do not matter: `de`, `en-GB`, `zh-Hant-TW`, `de-DE-u-co-phonebk`. */
 export const isLanguageTag = (value: string): boolean => /^[a-z]{2,3}(-[a-z\d]{1,8})*$/i.test(value.trim());
 
+/** Codes that mean the same language: old ones, Norwegian and Chinese with a code for each form, and three that only Facebook writes so. */
+const alike: Record<string, string> = { nb: "no", nn: "no", cmn: "zh", yue: "zh", tl: "fil", iw: "he", in: "id", ji: "yi", cb: "ckb", cx: "ceb", sz: "szl" };
+/** Whether `de-AT` and `de_DE` are the same language. */
+export function sameLanguage(one: string, other: string): boolean {
+  const [first, second] = [one, other].map((code) => code.trim().toLowerCase().split(/[-_]/)[0]);
+  return (alike[first] ?? first) === (alike[second] ?? second);
+}
+
 /** What is wrong with an hreflang value, or null when search engines can read it. */
 export function languageFault(value: string): { text: string; better?: string } | null {
   const code = value.trim();

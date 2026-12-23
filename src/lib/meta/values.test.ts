@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { blocks } from "./audit";
-import { guessCurrency, guessDate, guessPrice, isColour, isIsoDate, isRealDate, isRobotsDate } from "./values";
+import { guessCurrency, guessDate, guessPrice, hasPassed, isColour, isIsoDate, isRealDate, isRobotsDate } from "./values";
 import { breadcrumbPath, displayHost, normaliseHandle, originOf, plainUrl, readableHost, resolveUrl } from "./url";
 
 describe("dates", () => {
   it("must exist", () => {
     for (const good of ["2028-02-29", "2026-03-14T19:30", "2026-03-14T19:30:00Z", "2026-03-14T19:30:00.250+05:30", "2026-03-14T19:30+0100"]) expect(isRealDate(good)).toBe(true);
     for (const bad of ["2026-02-29", "2026-13-01", "2026-03-14T24:00", "2026-03-14 19:30", "14.3.2026", "2026-3-4", ""]) expect(isRealDate(bad)).toBe(false);
+  });
+  it("of the last day counts as passed on the day after, in every form", () => {
+    for (const until of ["2026-10-31", "2026-10-31T09:00:00Z", "31 Oct 2026 23:00:00 GMT", "Saturday, 31-Oct-26 08:49:37 GMT"]) expect(["2026-10-30", "2026-10-31", "2026-11-01", ""].map((today) => hasPassed(until, today))).toEqual([false, false, true, false]);
+    expect(hasPassed("soon", "2026-11-01")).toBe(false);
   });
   it("may be written in every way ISO 8601 has", () => {
     for (const good of ["2026", "2026-03", "20260314", "20260314T1930Z", "2026-03-14T19", "2026-03-14T19:30:00,5+01"]) expect(isIsoDate(good)).toBe(true);

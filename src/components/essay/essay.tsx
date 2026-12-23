@@ -12,6 +12,7 @@ import { textOf } from "@/lib/files/csv";
 import { readHead } from "@/lib/head/read";
 import { fromHead, hasTags } from "@/lib/meta/import";
 import { exampleProject } from "@/lib/meta/presets";
+import { calendarDay } from "@/lib/meta/values";
 import { hand } from "@/state/handover";
 import { useLocale } from "@/use-locale";
 
@@ -122,7 +123,8 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
   const mark = useRef<HTMLDivElement>(null);
   const { text, writing } = state;
   const later = useDeferredValue(text);
-  const essay = useMemo(() => gradeEssay(later), [later]);
+  const [today] = useState(() => calendarDay(new Date()));
+  const essay = useMemo(() => gradeEssay(later, today), [later, today]);
   const readable = useMemo(() => hasTags(readHead(later)), [later]);
   const sample = later === flawedHead;
   const load = () => {
