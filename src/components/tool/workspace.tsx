@@ -114,21 +114,22 @@ export function Workspace() {
   const change = (next: (now: Project) => Project, label?: string) => doc.set((now) => ({ ...now, project: next(now.project) }), label);
 
   /** Another page takes the place of this one. The old one can be brought back at once, or later from the list of projects. */
-  const replace = (next: Work, text: string, was: Work | null = started ? work : null) => {
-    if (was) void keepEarlier(was, Date.now());
+  const replace = async (next: Work, text: string, was: Work | null = started ? work : null): Promise<void> => {
+    // First the old page is safe, then the new one takes its place. So neither is lost when the window is closed right now.
+    if (was) await keepEarlier(was, Date.now());
     doc.set(next);
     setOpened(true);
     setOpen(null);
     setKind(undefined);
     toast.success(text, { id: "replaced", description: was ? t("This replaced the draft you were working on.") : undefined, action: { label: "Undo", onClick: doc.undo } });
   };
-  const openPreset = (id: string, was?: Work | null) => {
+  const openPreset = async (id: string, was?: Work | null): Promise<void> => {
     const example = buildPreset(id);
     const name = presets.find((one) => one.id === id)?.name;
-    if (example && name) replace(workOf(example), t("Opened the example “{name}”.", { name: t(name) }), was);
+    if (example && name) await replace(workOf(example), t("Opened the example “{name}”.", { name: t(name) }), was);
   };
-  const openBlank = (was?: Work | null) => {
-    replace(blankWork(), t("Started a blank form."), was);
+  const openBlank = async (was?: Work | null): Promise<void> => {
+    await replace(blankWork(), t("Started a blank form."), was);
     setSection("page");
     setView("page");
     setJump((now) => ({ field: "title", count: (now?.count ?? 0) + 1 }));
@@ -140,7 +141,7 @@ export function Workspace() {
       return;
     }
     const { project: next, notes } = fromHead(found);
-    replace(workOf(html === flawedHead ? exampleProject(next) : next, { before: html }), loadedText(html, notes.length));
+    void replace(workOf(html === flawedHead ? exampleProject(next) : next, { before: html }), loadedText(html, notes.length));
     if (notes.length) setSide("compare");
   };
   const addPicture = async (file: File) => {
@@ -198,18 +199,18 @@ export function Workspace() {
       const chosen = localStorage.getItem(formatKey);
       if (outputs.some(({ id }) => id === chosen)) setFormat(chosen as OutputId);
       const before = draft.savedAt === null ? null : work;
-      void take().then((found) => {
+      void take().then(async (found) => {
         if (found) {
           const next = workOf(found.project, { picture: found.picture, before: found.before ?? "" });
           const notes = found.before ? fromHead(readHead(found.before)).notes.length : 0;
-          if (before || found.before) replace(next, loadedText(found.before, notes), before);
+          if (before || found.before) await replace(next, loadedText(found.before, notes), before);
           else {
             doc.reset(next);
             setOpened(true);
           }
           if (notes) setSide("compare");
-        } else if (preset) openPreset(preset, before);
-        else if (blank !== null) openBlank(before);
+        } else if (preset) await openPreset(preset, before);
+        else if (blank !== null) await openBlank(before);
         else if (load !== null) setOpen("import");
         for (const file of early.current.splice(0)) receive(file);
         const same = before && !before.picture && !fromClassic("page", [JSON.stringify(before.project)], String).news.length;
@@ -230,7 +231,7 @@ export function Workspace() {
     },
     open: (text) => {
       const next = workOf(coerceProject(JSON.parse(text)));
-      if (started) return replace(next, t("The page from the classic design is open."));
+      if (started) return void replace(next, t("The page from the classic design is open."));
       doc.reset(next);
       setOpened(true);
     },
@@ -266,8 +267,14 @@ export function Workspace() {
     change(() => next);
     toast.success(plural(count, "Fixed {count} thing.", "Fixed {count} things."), { id: "fixed", action: { label: "Undo", onClick: doc.undo } });
   };
-  const copyCode = () => void copy(code, wrong ? plural(wrong, "Copied, with {count} mistake. It is under “Checks”.", "Copied, with {count} mistakes. They are under “Checks”.") : left.length ? t("Copied {name}. Some of it is still from the example, see “Checks”.", { name: output.name }) : t("Copied {name}.", { name: output.name }));
-  const download = () => save(new Blob([code], { type: `${output.type};charset=utf-8` }), output.file);
+  // What is shown may be a moment behind while somebody types. What is taken is the page as it stands now.
+  const codeNow = () => output.render(project, today);
+  const copyCode = () => {
+    const left = leftovers(work.project);
+    const wrong = audit(project, { ...facts, left }).filter(({ level }) => level === "error").length;
+    void copy(codeNow(), wrong ? plural(wrong, "Copied, with {count} mistake. It is under “Checks”.", "Copied, with {count} mistakes. They are under “Checks”.") : left.length ? t("Copied {name}. Some of it is still from the example, see “Checks”.", { name: output.name }) : t("Copied {name}.", { name: output.name }));
+  };
+  const download = () => save(new Blob([codeNow()], { type: `${output.type};charset=utf-8` }), output.file);
   const choose = (id: View | Side) => {
     if (id === "page" || id === "readers" || id === "side") return setView(id);
     setSide(id);
@@ -350,10 +357,10 @@ export function Workspace() {
       />
 
       <div className="bar">
-        <button type="button" className="icon-btn" disabled={!doc.canUndo} onClick={doc.undo} aria-label="Undo" title="Undo">
+        <button type="button" className="icon-btn" data-again="" disabled={!doc.canUndo} onClick={doc.undo} aria-label="Undo" title="Undo">
           <Undo2 size={21} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-btn" disabled={!doc.canRedo} onClick={doc.redo} aria-label="Redo" title="Redo">
+        <button type="button" className="icon-btn" data-again="" disabled={!doc.canRedo} onClick={doc.redo} aria-label="Redo" title="Redo">
           <Redo2 size={21} aria-hidden="true" />
         </button>
         <button type="button" className="icon-btn bar-more" popoverTarget="bar-menu" aria-label="New, import and projects" title="New, import and projects">
@@ -392,7 +399,7 @@ export function Workspace() {
               </option>
             ))}
           </select>
-          <button type="button" className="icon-btn bar-download" data-once="" disabled={empty} onClick={download} aria-label={t("Download {name}", { name: output.file })} title={t("Download {name}", { name: output.file })}>
+          <button type="button" className="icon-btn bar-download" disabled={empty} onClick={download} aria-label={t("Download {name}", { name: output.file })} title={t("Download {name}", { name: output.file })}>
             <ArrowDownToLine size={21} aria-hidden="true" />
           </button>
           <button type="button" className="btn main" disabled={empty} title={empty ? t("There is no code to copy yet.") : undefined} onClick={copyCode}>

@@ -233,7 +233,6 @@ export function VoiceBox({ reading }: Props) {
       <button
         type="button"
         className="voice-play"
-        data-once=""
         onClick={() => {
           if (speaking) {
             speechSynthesis.cancel();

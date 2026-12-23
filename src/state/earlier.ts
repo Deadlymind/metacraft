@@ -12,10 +12,17 @@ export async function loadEarlier(): Promise<Earlier[]> {
   return raw.filter((one): one is { at: number; work: unknown } => typeof (one as Earlier | null)?.at === "number").map(({ at, work }) => ({ at, work: coerceWork(work) }));
 }
 
-export async function keepEarlier(work: Work, now: number): Promise<void> {
-  const text = JSON.stringify(work.project);
-  const others = (await loadEarlier()).filter((one) => JSON.stringify(one.work.project) !== text);
-  // Pictures are large, so only the newest page keeps its own.
-  const list = [{ at: now, work }, ...others.map((one) => ({ ...one, work: { ...one.work, picture: null, logo: null } }))].slice(0, most);
-  await writeKey(kept.earlier, list).catch(() => {});
+let turn: Promise<void> = Promise.resolve();
+/** Done as soon as the page is safe, or when this browser stores nothing. One after the other, so that none is written over. */
+export function keepEarlier(work: Work, now: number): Promise<void> {
+  turn = turn
+    .then(async () => {
+      const text = JSON.stringify(work.project);
+      const others = (await loadEarlier()).filter((one) => JSON.stringify(one.work.project) !== text);
+      // Pictures are large, so only the newest page keeps its own.
+      const list = [{ at: now, work }, ...others.map((one) => ({ ...one, work: { ...one.work, picture: null, logo: null } }))].slice(0, most);
+      await writeKey(kept.earlier, list);
+    })
+    .catch(() => undefined);
+  return turn;
 }

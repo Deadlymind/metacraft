@@ -92,7 +92,7 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
         <label htmlFor={id}>Save the current form as</label>
         <span>
           <input id={id} data-first="" type="text" dir="auto" maxLength={80} value={name} data-user-content="" placeholder={t("Project name")} onChange={(event) => setName(event.target.value)} />
-          <button type="submit" className="btn main" data-once="">
+          <button type="submit" className="btn main">
             {known ? "Replace" : "Save"}
           </button>
         </span>

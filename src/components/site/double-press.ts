@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 
-/** Two presses that come this fast, in milliseconds, are one double click. Whoever presses "Remove" again and again is slower. */
+/** Two presses that come this fast, in milliseconds, are one double click. */
 export const doublePress = 300;
 
 /**
- * Many people press everything twice. The second press only counts where the first one went: a window that has just
- * opened or closed, or a line that has moved up, would otherwise get a press that was never meant for it.
- * A button with `data-once` takes only the first one, because the second would save another file or remove the next line.
+ * Many people press everything twice. Then the first press is the one that counts: a window that has just opened would
+ * close again, a line that has moved up would be removed too, and a file would be saved twice.
+ * Buttons that are pressed again and again on purpose, such as Undo, are marked with `data-again`.
  */
 export function useCalmPresses(): void {
   useEffect(() => {
@@ -16,7 +16,7 @@ export function useCalmPresses(): void {
       if (!event.detail || !(event.target instanceof Element)) return;
       const on = event.target.closest("label")?.control ?? event.target.closest("a, button, input, select, summary, textarea");
       const second = event.detail > 1 && event.timeStamp - last.at < doublePress;
-      if (on && second && (on !== last.on || on.hasAttribute("data-once"))) {
+      if (on && second && !(on === last.on && on.hasAttribute("data-again"))) {
         event.preventDefault();
         event.stopPropagation();
         return;

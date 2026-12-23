@@ -77,7 +77,7 @@ export function MakerWindow({ project, design, logo, onDesign, onLogo, onUse, on
             <button type="button" className="btn main" onClick={() => void draw().then(onUse, failed)}>
               Use in the previews
             </button>
-            <button type="button" className="btn" data-once="" onClick={download}>
+            <button type="button" className="btn" onClick={download}>
               <ImageDown size={18} aria-hidden="true" />
               Download PNG
             </button>

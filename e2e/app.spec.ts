@@ -478,8 +478,14 @@ test("takes a double click for one press", async ({ page }) => {
   // Each line that goes makes the next one move up, right under the pointer.
   await section(page, "Languages").click();
   for (let count = 0; count < 3; count += 1) await button(page, "Add a language").click();
+  const lines = page.locator(".rows > li");
   await button(page, "Remove language 1").dblclick(slowly);
-  await expect(page.locator(".rows > li")).toHaveCount(2);
+  await expect(lines).toHaveCount(2);
+  await button(page, "Remove language 1").click();
+  await expect(lines).toHaveCount(1);
+  // Only what is pressed again and again on purpose counts both. Each press takes back one line.
+  await undo(page).dblclick(slowly);
+  await expect(lines).toHaveCount(3);
 
   await page.goto("/pages/");
   await expect(page.locator(".many-find")).toContainText("6 pages");
@@ -488,6 +494,12 @@ test("takes a double click for one press", async ({ page }) => {
   await button(page, "Add a page").dblclick(slowly);
   await expect(page.locator(".many-find")).toContainText("6 pages");
   await expect(page.locator('[data-page="1"]').getByLabel("Title")).toBeFocused();
+  const files: string[] = [];
+  page.on("download", (file) => files.push(file.suggestedFilename()));
+  await button(page, "Download").dblclick(slowly);
+  await expect.poll(() => files.length).toBe(1);
+  await page.waitForTimeout(600);
+  expect(files).toHaveLength(1);
 });
 
 test("writes robots.txt and a sitemap for the whole site", async ({ page }) => {

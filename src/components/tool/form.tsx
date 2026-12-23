@@ -284,15 +284,15 @@ function RowTools({ name, index, count, onMove, onRemove }: { name: string; inde
     <span className="row-tools">
       {onMove ? (
         <>
-          <button type="button" className="icon-btn" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("Move {name} up", { name })} title={t("Move up")}>
+          <button type="button" className="icon-btn" data-again="" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("Move {name} up", { name })} title={t("Move up")}>
             <ArrowUp size={18} aria-hidden="true" />
           </button>
-          <button type="button" className="icon-btn" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("Move {name} down", { name })} title={t("Move down")}>
+          <button type="button" className="icon-btn" data-again="" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("Move {name} down", { name })} title={t("Move down")}>
             <ArrowDown size={18} aria-hidden="true" />
           </button>
         </>
       ) : null}
-      <button type="button" className="icon-btn" data-once="" onClick={onRemove} aria-label={t("Remove {name}", { name })} title={t("Remove")}>
+      <button type="button" className="icon-btn" onClick={onRemove} aria-label={t("Remove {name}", { name })} title={t("Remove")}>
         <Trash2 size={18} aria-hidden="true" />
       </button>
     </span>
@@ -312,7 +312,7 @@ function languageName(code: string): string {
 export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () => void }) {
   const { project, issues, onChange, onFix } = props;
   const { items, fallback } = project.languages;
-  const set = (next: typeof items, label: string) => onChange((now) => withLanguages(now, { items: next }), label);
+  const set = (next: typeof items, label?: string) => onChange((now) => withLanguages(now, { items: next }), label);
   return (
     <>
       <p>The same page in other languages. Every version carries the same list, and each one has to link back.</p>
@@ -330,7 +330,7 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
                 <span data-field={`languages.${index}.url`}>
                   <Grow single aria-label={t("Address of version {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" value={item.url} placeholder="https://" onChange={(url) => set(replaced(items, index, { ...item, url }), `url${index}`)} />
                 </span>
-                <RowTools name={name} index={index} count={items.length} onRemove={() => set(without(items, index), "remove")} />
+                <RowTools name={name} index={index} count={items.length} onRemove={() => set(without(items, index))} />
               </span>
               {issue ? <Note issue={issue} onFix={onFix} /> : null}
             </li>
@@ -338,7 +338,7 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
         })}
       </ol>
       <div className="row">
-        <button type="button" className="btn" disabled={items.length >= most.languages} onClick={() => set([...items, { lang: "", url: "" }], "add")}>
+        <button type="button" className="btn" disabled={items.length >= most.languages} onClick={() => set([...items, { lang: "", url: "" }])}>
           <Plus size={18} aria-hidden="true" />
           Add a language
         </button>
@@ -356,7 +356,7 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
 function Questions({ project, source, issues, left, onChange, onFix }: FormProps) {
   const { items } = project.schema.faq;
   const raw = source.schema.faq.items;
-  const set = (next: FaqItem[], label: string) => onChange((now) => withQuestions(now, { items: next }), label);
+  const set = (next: FaqItem[], label?: string) => onChange((now) => withQuestions(now, { items: next }), label);
   return (
     <>
       <ol className="rows">
@@ -365,7 +365,7 @@ function Questions({ project, source, issues, left, onChange, onFix }: FormProps
           const issue = first(issues, `schema.faq.${index}.q`) ?? first(issues, `schema.faq.${index}.a`);
           return (
             <li key={index} className="row-card" data-field={`schema.faq.${index}.q`}>
-              <RowTools name={name} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by), "move")} onRemove={() => set(without(raw, index), "remove")} />
+              <RowTools name={name} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by))} onRemove={() => set(without(raw, index))} />
               <Field name={t("Question {number}", { number: index + 1 })}>{(ids) => <Grow {...ids} single dir="auto" data-left={left.includes(`schema.faq.${index}.q`) || undefined} {...(item.exampleQ ? {} : { "data-user-content": "" })} value={item.q} onChange={(q) => set(replaced(raw, index, { ...raw[index], q, exampleQ: false }), `q${index}`)} />}</Field>
               <span data-field={`schema.faq.${index}.a`}>
                 <Field name="Answer">{(ids) => <Grow {...ids} dir="auto" data-left={left.includes(`schema.faq.${index}.a`) || undefined} {...(item.exampleA ? {} : { "data-user-content": "" })} value={item.a} onChange={(a) => set(replaced(raw, index, { ...raw[index], a, exampleA: false }), `a${index}`)} />}</Field>
@@ -375,7 +375,7 @@ function Questions({ project, source, issues, left, onChange, onFix }: FormProps
           );
         })}
       </ol>
-      <button type="button" className="btn" disabled={items.length >= most.questions} onClick={() => set([...raw, { q: "", a: "" }], "add")}>
+      <button type="button" className="btn" disabled={items.length >= most.questions} onClick={() => set([...raw, { q: "", a: "" }])}>
         <Plus size={18} aria-hidden="true" />
         {items.length >= most.questions ? plural(most.questions, "{count} question is the most", "{count} questions are the most") : t("Add a question")}
       </button>
@@ -386,7 +386,7 @@ function Questions({ project, source, issues, left, onChange, onFix }: FormProps
 function Crumbs({ project, source, issues, left, onChange, onFix }: FormProps) {
   const { items } = project.schema.breadcrumbs;
   const raw = source.schema.breadcrumbs.items;
-  const set = (next: Crumb[], label: string) => onChange((now) => withCrumbs(now, { items: next }), label);
+  const set = (next: Crumb[], label?: string) => onChange((now) => withCrumbs(now, { items: next }), label);
   return (
     <>
       <ol className="rows">
@@ -400,14 +400,14 @@ function Crumbs({ project, source, issues, left, onChange, onFix }: FormProps) {
                 <span data-field={`schema.breadcrumbs.${index}.url`}>
                   <Grow single aria-label={t("Address of step {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" data-left={left.includes(`schema.breadcrumbs.${index}.url`) || undefined} value={item.url} placeholder={last ? t("Optional for the last step") : "https://"} onChange={(url) => set(replaced(raw, index, { ...raw[index], url }), `u${index}`)} />
                 </span>
-                <RowTools name={t("step {number}", { number: index + 1 })} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by), "move")} onRemove={() => set(without(raw, index), "remove")} />
+                <RowTools name={t("step {number}", { number: index + 1 })} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by))} onRemove={() => set(without(raw, index))} />
               </span>
               {issue ? <Note issue={issue} onFix={onFix} /> : null}
             </li>
           );
         })}
       </ol>
-      <button type="button" className="btn" disabled={items.length >= most.crumbs} onClick={() => set([...raw, { name: "", url: "" }], "add")}>
+      <button type="button" className="btn" disabled={items.length >= most.crumbs} onClick={() => set([...raw, { name: "", url: "" }])}>
         <Plus size={18} aria-hidden="true" />
         Add a step
       </button>

@@ -116,10 +116,10 @@ export function ManyPages() {
         <p>{started ? "Every title and description is measured and compared with all the others." : "An example with the usual mistakes. Paste your own list from a spreadsheet, or open a CSV file."}</p>
       </div>
       <div className="bar">
-        <button type="button" className="icon-btn" disabled={!doc.canUndo} onClick={doc.undo} aria-label="Undo" title="Undo">
+        <button type="button" className="icon-btn" data-again="" disabled={!doc.canUndo} onClick={doc.undo} aria-label="Undo" title="Undo">
           <Undo2 size={21} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-btn" disabled={!doc.canRedo} onClick={doc.redo} aria-label="Redo" title="Redo">
+        <button type="button" className="icon-btn" data-again="" disabled={!doc.canRedo} onClick={doc.redo} aria-label="Redo" title="Redo">
           <Redo2 size={21} aria-hidden="true" />
         </button>
         <button type="button" className="bar-btn" onClick={() => setPasting({ text: "" })}>
@@ -152,7 +152,7 @@ export function ManyPages() {
             </option>
             <option value="csv">The table (CSV)</option>
           </select>
-          <button type="button" className="btn main" data-once="" disabled={none} title={none ? t("There is no page in the list yet.") : undefined} onClick={download}>
+          <button type="button" className="btn main" disabled={none} title={none ? t("There is no page in the list yet.") : undefined} onClick={download}>
             <ArrowDownToLine size={18} aria-hidden="true" />
             Download
           </button>
@@ -207,7 +207,7 @@ export function ManyPages() {
                     type="button"
                     className="act"
                     onClick={() => {
-                      hand({ project: projectOf(row, base), picture: null });
+                      hand({ project: projectOf(list.rows.find(({ id }) => id === row.id) ?? row, baseOf(list.site)), picture: null });
                       router.push("/generator/");
                     }}
                   >
