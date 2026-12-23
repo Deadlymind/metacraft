@@ -1020,3 +1020,20 @@ dialog.window.wide {
     }
   }
 }
+
+/* The words of the bar stay inside their buttons beside the menu for the kind of code. */
+@media (max-width: 1100px) {
+  html:not([lang="en"]) .bar-menu:not(:popover-open) .bar-btn {
+    gap: 6px;
+    min-width: min-content;
+    padding-inline: 7px;
+    font-size: 15px;
+  }
+  html:not([lang="en"]) .saved {
+    padding-inline: 5px;
+  }
+}
+/* A window that grows while the menu is open: the menu stays a list. */
+.bar-menu:popover-open {
+  display: grid;
+}
