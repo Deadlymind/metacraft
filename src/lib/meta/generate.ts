@@ -161,8 +161,10 @@ export function renderNextMetadata(project: Project): string {
 function cleanPath(value: string): string {
   // A full URL is cut down to its path. "#" starts a comment in robots.txt ("Disallow: /#/admin" reads as
   // "Disallow: /" and blocks the whole site), so a line that has one is left out.
-  const v = value.replace(/\s+/g, "").replace(/^https?:\/\/[^/?#]*/i, "");
-  if (!v || v.includes("#")) return "";
+  const path = value.trim().replace(/^(dis)?allow\s*:\s*/i, "").replace(/^https?:\/\/[^/?#]*/i, "");
+  if (!path || path.includes("#")) return "";
+  // A space is part of the address. Crawlers know it as "%20".
+  const v = path.replace(/\s/g, "%20");
   return v.startsWith("/") || v.startsWith("*") ? v : `/${v}`;
 }
 
@@ -183,7 +185,7 @@ export function renderRobotsTxt({ files, meta }: Project): string {
     for (const p of paths) lines.push(`Disallow: ${p}`);
   }
   const sitemap = sitemapLocation(files, meta);
-  if (files.includeSitemapLine && sitemap) lines.push("", `Sitemap: ${sitemap.replace(/\s+/g, "")}`);
+  if (files.includeSitemapLine && sitemap) lines.push("", `Sitemap: ${sitemap.replace(/\s/g, "%20")}`);
   return `${lines.join("\n")}\n`;
 }
 
