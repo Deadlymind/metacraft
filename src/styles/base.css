@@ -311,7 +311,7 @@ code {
 }
 /* Many languages have longer words than English. They get the room of the gaps, and where that is not enough,
    the privacy page is left to the foot of the page. */
-@media (min-width: 1000px) and (max-width: 1439px) {
+@media (min-width: 1000px) and (max-width: 1599px) {
   html:not([lang="en"]) .top {
     gap: 12px;
   }
