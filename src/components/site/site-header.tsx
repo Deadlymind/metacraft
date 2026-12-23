@@ -12,7 +12,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
         <Logo />
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 md:flex [html[lang=ru]_&]:max-[800px]:hidden!" aria-label="Main">
           {navLinks.map((l) => (
             <Link
               key={l.href}
@@ -23,7 +23,7 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5 md:shrink-0">
           <LanguageMenu />
           <ThemeToggle />
           <Button asChild size="lg" className="hidden bg-brand text-brand-foreground hover:bg-brand/90 sm:inline-flex">
@@ -33,7 +33,7 @@ export function SiteHeader() {
           </Button>
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+              <Button variant="ghost" size="icon" className="md:hidden [html[lang=ru]_&]:max-[800px]:inline-flex!" aria-label="Open menu">
                 <Menu />
               </Button>
             </SheetTrigger>
