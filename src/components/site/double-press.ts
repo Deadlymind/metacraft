@@ -11,19 +11,28 @@ export const doublePress = 300;
 export function useCalmPresses(): void {
   useEffect(() => {
     let last = { at: 0, on: null as Element | null };
+    /** The browser counts the presses that fall on one spot. A press with a key is not counted. */
+    const isSecond = (event: MouseEvent) => event.detail > 1 && event.timeStamp - last.at < doublePress;
+    const press = (event: MouseEvent) => {
+      // The cursor stays where the first press has put it, for instance in the field of a window. In a field two presses mark a word.
+      const field = event.target instanceof Element && event.target.closest("input, select, textarea");
+      if (isSecond(event) && last.on && !field) event.preventDefault();
+    };
     const check = (event: MouseEvent) => {
-      // The browser counts the presses that fall on one spot. A press with a key is not counted.
       if (!event.detail || !(event.target instanceof Element)) return;
       const on = event.target.closest("label")?.control ?? event.target.closest("a, button, input, select, summary, textarea");
-      const second = event.detail > 1 && event.timeStamp - last.at < doublePress;
-      if (on && second && !(on === last.on && on.hasAttribute("data-again"))) {
+      if (on && isSecond(event) && !(on === last.on && on.hasAttribute("data-again"))) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
       last = { at: event.timeStamp, on };
     };
+    addEventListener("mousedown", press, true);
     addEventListener("click", check, true);
-    return () => removeEventListener("click", check, true);
+    return () => {
+      removeEventListener("mousedown", press, true);
+      removeEventListener("click", check, true);
+    };
   }, []);
 }

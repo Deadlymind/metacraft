@@ -468,6 +468,7 @@ test("takes a double click for one press", async ({ page }) => {
   // The second half would fall on the veil and close the window again.
   await button(page, "Import HTML").dblclick(slowly);
   await expect(dialog(page, "Import HTML")).toBeVisible();
+  await expect(dialog(page, "Import HTML").getByRole("textbox")).toBeFocused();
   await page.keyboard.press("Escape");
   await button(page, "Projects").click();
   await button(page, "Save").dblclick(slowly);
