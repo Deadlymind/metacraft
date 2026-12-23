@@ -160,7 +160,13 @@
   color: var(--d-soft);
   font-size: calc(15 * var(--u));
   white-space: nowrap;
+}
+.result-query svg {
+  flex: none;
+}
+.result-query span {
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .result-site {
   display: flex;

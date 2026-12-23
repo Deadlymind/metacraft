@@ -35,6 +35,7 @@ export function ManyPages() {
   });
   const [pasting, setPasting] = useState<{ text: string } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
+  const [added, setAdded] = useState(0);
   const [only, setOnly] = useState<"all" | "remarks">("all");
   const [query, setQuery] = useState("");
   const [most, setMost] = useState(batch);
@@ -70,6 +71,7 @@ export function ManyPages() {
     setQuery("");
     setOnly("all");
     setEditing(empty ? first.id : list.next);
+    setAdded((count) => count + 1);
   };
   const takeOver = (sheet: Sheet, how: "replace" | "add") => {
     const found = rowsFrom(sheet, how === "add" ? list.next : 1);
@@ -194,7 +196,7 @@ export function ManyPages() {
           {chosen.length ? (
             <Ledger
               lines={chosen.slice(0, most)}
-              edit={({ row }) => (row.id === editing ? <RowForm key={row.id} row={list.rows.find(({ id }) => id === row.id) ?? row} onEdit={(patch) => edit(row.id, patch)} /> : null)}
+              edit={({ row }) => (row.id === editing ? <RowForm key={row.id} added={added} row={list.rows.find(({ id }) => id === row.id) ?? row} onEdit={(patch) => edit(row.id, patch)} /> : null)}
               actions={({ row, number }) => (
                 <span className="ledger-acts">
                   <button type="button" className="act" aria-expanded={row.id === editing} onClick={() => setEditing(row.id === editing ? null : row.id)}>
@@ -238,11 +240,12 @@ function SiteField({ name, value, address, placeholder, onChange }: { name: stri
 
 const strands: Record<Column, "title" | "text" | "address" | "picture"> = { title: "title", description: "text", url: "address", image: "picture", alt: "picture" };
 
-function RowForm({ row, onEdit }: { row: PageRow; onEdit: (patch: Partial<PageRow>) => void }) {
+function RowForm({ row, added, onEdit }: { row: PageRow; added: number; onEdit: (patch: Partial<PageRow>) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  // Once more when "Add a page" is pressed again while the empty page is open.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>("textarea")?.focus();
-  }, []);
+  }, [added]);
   return (
     <div className="ledger-form section" ref={box}>
       {columns.map(({ id, name }) => (

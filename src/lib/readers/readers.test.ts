@@ -52,7 +52,7 @@ describe("what each reader sees", () => {
   it("says something true about an empty page", () => {
     const empty = readingOf(page({ title: "", ogTitle: "", description: "", ogDescription: "", ogImage: "", ogImageAlt: "", canonical: "", siteName: "" }), "en");
     const all = remarks(empty);
-    expect(all.search).toContain("Without a title");
+    for (const id of ["search", "phone", "chat", "feed", "tab"] as const) expect(all[id]).toMatch(/^Without a title, the /);
     expect(all.voice).toContain("no picture");
     expect(spoken(empty)).toEqual({ title: "Untitled", picture: "" });
     expect(remarks(readingOf(page({ robotsIndex: false }), "en")).search).toContain("would not appear");

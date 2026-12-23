@@ -57,6 +57,7 @@ export function withoutSiteName(title: string, siteName: string): string {
 /** A title or a description that fits. The label says where it is cut when that is after some word and not at the end of a sentence. */
 export function shortened(text: string, kind: keyof typeof type): { text: string; torn: boolean; label: string } {
   const start = startOf(text, type[kind], room[kind]);
-  const last = start.text.slice(start.text.lastIndexOf(" ") + 1);
-  return { ...start, label: start.torn ? t("Cut it after “{word}”", { word: Array.from(last).slice(-20).join("") }) : t("Shorten it to fit") };
+  const last = Array.from(start.text.slice(start.text.lastIndexOf(" ") + 1));
+  const word = last.length > 24 ? `…${last.slice(-20).join("")}` : last.join("");
+  return { ...start, label: start.torn ? t("Cut it after “{word}”", { word }) : t("Shorten it to fit") };
 }

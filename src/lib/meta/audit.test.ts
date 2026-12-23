@@ -140,7 +140,23 @@ describe("rules that work against each other", () => {
 it("writes only rules that crawlers can read", () => {
   const { meta } = page({ maxSnippet: "-5", maxVideoPreview: "ten", maxImagePreview: "standard", unavailableAfter: "2027-01-01", noimageindex: true });
   expect(robotsContent(meta)).toBe("index, follow, noimageindex, max-image-preview:standard, unavailable_after: 2027-01-01");
-  expect(ids(page({ maxSnippet: "-5" }))).toContain("maxSnippet:form");
+  const said = audit(page({ maxSnippet: "-5", maxVideoPreview: "ten" }), { today });
+  for (const [field, rule] of [["maxSnippet", "max-snippet"], ["maxVideoPreview", "max-video-preview"]] as const) {
+    const issue = said.find(({ id }) => id === `${field}:form`);
+    expect(issue?.text).toMatch(new RegExp(`^${rule} must be`));
+    expect(issue?.fix?.apply(page({ maxSnippet: "-5", maxVideoPreview: "ten" })).meta[field]).toBe("");
+  }
+  for (const value of ["", "-1", "0", " 20 "]) expect(ids(page({ maxSnippet: value, maxVideoPreview: value })).filter((id) => /^max.*:form$/.test(id))).toEqual([]);
+});
+
+it("names the date that nobody can read, and offers the one that was probably meant", () => {
+  const project = page({ ogType: "article", articlePublished: "14.3.2026", articleModified: "soon" });
+  const said = audit(project, { today });
+  const [published, modified] = ["articlePublished:form", "articleModified:form"].map((id) => said.find((issue) => issue.id === id));
+  expect(published?.text).toMatch(/^The published date/);
+  expect(published?.fix?.apply(project).meta.articlePublished).toBe("2026-03-14");
+  expect(modified?.text).toMatch(/^The modified date/);
+  expect(modified?.fix).toBeUndefined();
 });
 
 it("knows a country for a language, and keeps the one that is named", () => {

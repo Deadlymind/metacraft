@@ -400,7 +400,7 @@ test("links the versions in other languages, and checks whether they link back",
   await field(page, "Address").fill("https://tea.example/en/");
   await section(page, "Languages").click();
   await button(page, "Add a language").click();
-  await page.getByLabel("Language 1").fill("de");
+  await page.getByLabel("Language 1", { exact: true }).fill("de");
   await expect(page.locator(".language-name")).toHaveText("German");
   await page.getByLabel("Address of version 1").fill("https://tea.example/de/");
   await page.getByLabel("For everybody else (x-default)").fill("https://tea.example/");

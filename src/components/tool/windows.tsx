@@ -78,7 +78,10 @@ export function ProjectsWindow({ work, onOpen, onNamed, onClose }: { work: Work;
     saveWork(own, work, Date.now()).then(({ list: saved, replaced, undo }) => {
       setList(saved);
       onNamed(own);
-      toast.success(replaced ? t("Saved in place of the older “{name}”.", { name: own }) : t("Saved “{name}” in this browser.", { name: own }), { action: { label: "Undo", onClick: () => void undo().then(setList, full) } });
+      const action = { label: "Undo", onClick: () => void undo().then(setList, full) };
+      if (replaced) toast.success(t("Saved in place of the older “{name}”.", { name: own }), { action });
+      // Nothing was lost by this one, so the next may take its place.
+      else toast.success(t("Saved “{name}” in this browser.", { name: own }), { id: "project-saved", action });
     }, full);
   };
   const known = list?.some((one) => one.name.toLowerCase() === name.trim().toLowerCase());

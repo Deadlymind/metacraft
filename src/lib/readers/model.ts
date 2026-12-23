@@ -129,11 +129,13 @@ export function remarks(reading: Reading): Record<ReaderId | "phone", string> {
             : t("Everything fits: the title is {width} pixels wide, and there is room for about 580.", { width: search.title.width }),
     phone: search.hidden
       ? t("noindex is set, so this result would not appear at all.")
-      : phone.title.lost
-        ? t("Two lines for the title are not enough. Lost: “{lost}”.", { lost: quoted(phone.title.lost) })
-        : search.title.lost
-          ? t("On a phone the title has two lines, so it fits. On a computer “{lost}” is lost.", { lost: quoted(search.title.lost) })
-          : t("On a phone the title has two lines, so it fits."),
+      : !phone.title.width
+        ? t("Without a title, the search engine makes one up.")
+        : phone.title.lost
+          ? t("Two lines for the title are not enough. Lost: “{lost}”.", { lost: quoted(phone.title.lost) })
+          : search.title.lost
+            ? t("On a phone the title has two lines, so it fits. On a computer “{lost}” is lost.", { lost: quoted(search.title.lost) })
+            : t("On a phone the title has two lines, so it fits."),
     chat: !chat.title.width
       ? t("Without a title, the chat shows the bare address.")
       : chat.title.lost
@@ -141,7 +143,11 @@ export function remarks(reading: Reading): Record<ReaderId | "phone", string> {
         : chat.description.lost
           ? t("The title fits. Of the description, two lines are left.")
           : t("The title and the description fit."),
-    feed: feed.title.lost ? t("Two lines for the title are not enough. Lost: “{lost}”.", { lost: quoted(feed.title.lost) }) : t("Most feeds show the picture and the title, and leave the description out."),
+    feed: !feed.title.width
+      ? t("Without a title, the feed shows the bare address.")
+      : feed.title.lost
+        ? t("Two lines for the title are not enough. Lost: “{lost}”.", { lost: quoted(feed.title.lost) })
+        : t("Most feeds show the picture and the title, and leave the description out."),
     tab: !tab.title.width ? t("Without a title, the tab shows the address.") : tab.title.lost ? t("Of the title, the tab shows “{shown}”. Put what matters first.", { shown: quoted(tab.title.lines[0].trim()) }) : t("The whole title fits into the tab."),
     voice: !voice.picture
       ? t("There is no picture to describe.")

@@ -121,9 +121,11 @@ export function audit(project: Project, { picture = null, today = "", left = [] 
     }
     if (meta.maxSnippet.trim() || meta.maxImagePreview || meta.maxVideoPreview.trim()) add("tip", "robots", "maxSnippet", "noindex", t("Preview limits have no effect on a noindex page."), set(t("Remove the limits"), { maxSnippet: "", maxImagePreview: "", maxVideoPreview: "" }));
   }
-  for (const [field, name, value] of [["maxSnippet", "max-snippet", meta.maxSnippet], ["maxVideoPreview", "max-video-preview", meta.maxVideoPreview]] as const) {
-    if (value.trim() && limitOf(value) === null) add("error", "robots", field, "form", t(`${name} must be a whole number, or -1 for no limit.`), set(t("Remove it"), { [field]: "" }));
-  }
+  const noLimit = (field: "maxSnippet" | "maxVideoPreview", text: string) => {
+    if (meta[field].trim() && limitOf(meta[field]) === null) add("error", "robots", field, "form", text, set(t("Remove it"), { [field]: "" }));
+  };
+  noLimit("maxSnippet", t("max-snippet must be a whole number, or -1 for no limit."));
+  noLimit("maxVideoPreview", t("max-video-preview must be a whole number, or -1 for no limit."));
   if (meta.nosnippet && meta.maxSnippet.trim()) add("warn", "robots", "maxSnippet", "nosnippet", t("nosnippet and max-snippet are both set. nosnippet wins, so max-snippet has no effect."), set(t("Remove max-snippet"), { maxSnippet: "" }));
   if (meta.nosnippet && meta.maxVideoPreview.trim()) add("tip", "robots", "maxVideoPreview", "nosnippet", t("nosnippet also removes video previews, so max-video-preview has no effect."), set(t("Remove max-video-preview"), { maxVideoPreview: "" }));
   if (meta.maxSnippet.trim() === "0" && !meta.nosnippet) add("tip", "robots", "maxSnippet", "zero", t("max-snippet:0 behaves like nosnippet: no text snippet is shown."));
@@ -170,12 +172,14 @@ export function audit(project: Project, { picture = null, today = "", left = [] 
 
   if (meta.ogType === "article") {
     if (!meta.articlePublished.trim()) add("tip", "social", "articlePublished", "none", t("Articles should carry a published date (article:published_time)."));
-    for (const [field, word, value] of [["articlePublished", "published", meta.articlePublished.trim()], ["articleModified", "modified", meta.articleModified.trim()]] as const) {
-      if (!value || isRealDate(value)) continue;
-      const guess = guessDate(value);
-      add("error", "social", field, "form", t(`The ${word} date must be ISO 8601, for example 2026-03-14 or 2026-03-14T09:30:00Z.`), guess ? set(t("Write it as {value}", { value: guess }), { [field]: guess }) : undefined);
-    }
     const [published, modified] = [meta.articlePublished.trim(), meta.articleModified.trim()];
+    const noDate = (field: "articlePublished" | "articleModified", value: string, text: string) => {
+      if (!value || isRealDate(value)) return;
+      const guess = guessDate(value);
+      add("error", "social", field, "form", text, guess ? set(t("Write it as {value}", { value: guess }), { [field]: guess }) : undefined);
+    };
+    noDate("articlePublished", published, t("The published date must be ISO 8601, for example 2026-03-14 or 2026-03-14T09:30:00Z."));
+    noDate("articleModified", modified, t("The modified date must be ISO 8601, for example 2026-03-14 or 2026-03-14T09:30:00Z."));
     // A date without a time is compared as a calendar date: Date.parse reads it as UTC, but a time without a zone as local.
     if (isRealDate(published) && isRealDate(modified) && (published.length === 10 || modified.length === 10 ? modified.slice(0, 10) < published.slice(0, 10) : Date.parse(modified) < Date.parse(published))) add("warn", "social", "articleModified", "earlier", t("The modified date is earlier than the published date."));
   }

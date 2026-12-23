@@ -782,14 +782,16 @@ dialog.window.wide {
     position: sticky;
     bottom: 0;
     z-index: 20;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
     padding: 4px 4px max(4px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
+  /* The longer word gets the wider place. */
   .work-tabs [role="tab"] {
     position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 3px;

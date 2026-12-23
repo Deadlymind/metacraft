@@ -39,6 +39,16 @@ describe("checking many pages", () => {
     const rows = rowsFrom(readSheet("Title,URL,Image\nA,/a/,/a.svg\nB,http://localhost:3000/b/,/b.png\nC,/c/,/c.png?from=x.svg")).rows;
     expect(checkPages(rows, base).map(({ findings }) => findings.filter(({ column }) => column !== "description").map(({ column, level }) => `${level} ${column}`))).toEqual([["warn image"], ["error url"], []]);
   });
+  it("names another page with the same title, calls nothing the same that is missing, and looks again after a change", () => {
+    const row = (id: number, title: string) => ({ id, title, description: "", url: "", image: "", alt: "" });
+    const rows = [row(1, "Tea"), row(2, ""), row(3, ""), row(4, " tea "), row(5, "TEA")];
+    const titles = (list: typeof rows) => checkPages(list, base).map(({ findings }) => findings.filter(({ column }) => column === "title").map(({ text }) => text).join(" "));
+    expect(titles(rows)).toEqual(["The same title as page 4.", "The title is missing.", "The title is missing.", "The same title as page 1.", "The same title as page 1."]);
+    const after = rows.map((one) => (one.id === 1 ? { ...one, title: "Coffee and more of it" } : one));
+    expect(titles(after)).toEqual(["", "The title is missing.", "The title is missing.", "The same title as page 5.", "The same title as page 4."]);
+    expect(checkPages(after, base)[0].title).toBeGreaterThan(checkPages(rows, base)[0].title);
+    expect(checkPages(after, base)[3].title).toBe(checkPages(rows, base)[3].title);
+  });
   it("sees the same address in two spellings", () => {
     const rows = rowsFrom(readSheet("Title,URL\nA,/caf%C3%A9/\nB,https://umbrellas.example.com/café/#top\nC,/tea/")).rows;
     expect(checkPages(rows, base).map(({ findings }) => findings.some(({ column }) => column === "url"))).toEqual([true, true, false]);
