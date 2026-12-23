@@ -8,13 +8,13 @@ export type Change = { name: string; state: "same" | "changed" | "added" | "remo
 type Entry = { key: string; name: string; value: string };
 
 /** Each tag under a name that is the same in both heads. Repeated ones are numbered. */
-function entries(head: Head): Entry[] {
+function entries(head: Head, language: boolean): Entry[] {
   const list: Entry[] = [];
   const add = (name: string, value: string, own = name) => {
     const count = list.filter((one) => one.name === name).length;
     list.push({ key: `${own}\n${count}`, name, value: value.replace(/\s+/g, " ").trim() });
   };
-  if (head.lang) add('<html lang="…">', head.lang);
+  if (language && head.lang) add('<html lang="…">', head.lang);
   for (const part of everything(head)) {
     const get = (name: string) => attribute(part, name) ?? "";
     if (part.name === "title") add("<title>", part.text);
@@ -41,7 +41,10 @@ function entries(head: Head): Entry[] {
 }
 
 export function compareHeads(before: string, after: string): Change[] {
-  const [old, now] = [before, after].map((html) => entries(readHead(html)));
+  const heads = [before, after].map(readHead);
+  // Tags without the root element say nothing about the language of their page.
+  const whole = heads.every(({ hasHtml }) => hasHtml);
+  const [old, now] = heads.map((head) => entries(head, whole));
   const list = now.map(({ key, name, value }): Change => {
     const was = old.find((one) => one.key === key);
     return { name, state: !was ? "added" : was.value === value ? "same" : "changed", before: was?.value ?? "", after: value };

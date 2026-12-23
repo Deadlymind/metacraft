@@ -34,6 +34,17 @@ describe("the checks", () => {
   });
 });
 
+describe("an address that only the own computer can reach", () => {
+  const here = page({ canonical: "http://localhost:3000/tea", ogImage: "http://192.168.0.4/tea.png" });
+  it("is a mistake, for the page and for its picture", () => {
+    expect(audit(here, { today }).filter(({ level }) => level === "error").map(({ id }) => id)).toEqual(["canonical:private", "ogImage:private"]);
+  });
+  it("is not made better by https in front", () => {
+    expect(ids(here).filter((id) => id.endsWith(":http"))).toEqual([]);
+    expect(fixAll(here, { today }).project.meta).toMatchObject({ canonical: "http://localhost:3000/tea", ogImage: "http://192.168.0.4/tea.png" });
+  });
+});
+
 describe("what is allowed is not called wrong", () => {
   it.each(["EN", "zh-Hant-TW", "de-DE-u-co-phonebk", "fil"])("the language %s", (lang) => {
     expect(ids(page({ lang, locale: "" }))).not.toContain("lang:form");
@@ -42,7 +53,7 @@ describe("what is allowed is not called wrong", () => {
     expect(ids(page({ unavailableAfter }))).toEqual(ids(page()));
   });
   it("a title in capitals, a picture address with a question mark, a price without cents", () => {
-    expect(ids(page({ ogImage: "https://cdn.example.com/a.png?width=1200" }))).toEqual(ids(page()));
+    expect(ids(page({ ogImage: "https://cdn.example.com/a.png?width=1200&from=a.svg", iconIco: "/icon.png?v=icon.svg" }))).toEqual(ids(page()));
     expect(ids(page({ ogType: "product", productPrice: "49", productCurrency: "usd" })).filter((id) => /^product(Price|Currency)/.test(id))).toEqual([]);
   });
 });

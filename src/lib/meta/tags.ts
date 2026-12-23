@@ -46,6 +46,12 @@ export function robotsContent(meta: MetaState): string {
 /** Bing's rules for AI, each in a tag of its own as Microsoft shows them. */
 export const bingRules = (meta: MetaState): string[] => [...(meta.bingTraining ? [`ai-training:${meta.bingTraining}`] : []), ...(meta.bingGrounding ? [`ai-grounding:${meta.bingGrounding}`] : [])];
 
+/**
+ * The size to name for the favicon, or "". An .ico holds several sizes, and naming 32x32 lets a browser that knows
+ * both kinds take the SVG beside it. A .png has one size only, which nobody has told us, so nothing is claimed.
+ */
+export const icoSize = ({ iconIco, iconSvg }: MetaState): string => (/^[^?#]*\.ico([?#]|$)/i.test(iconIco.trim()) && iconSvg.trim() ? "32x32" : "");
+
 const named = (name: string, content: string): Tag[] => (content.trim() ? [{ kind: "meta", attrs: [["name", name], ["content", content.trim()]] }] : []);
 const property = (name: string, content: string): Tag[] => (content.trim() ? [{ kind: "meta", attrs: [["property", name], ["content", content.trim()]] }] : []);
 const linked = (rel: string, href: string, more: [string, string][] = []): Tag[] => (href.trim() ? [{ kind: "link", attrs: [["rel", rel], ["href", href.trim()], ...more] }] : []);
@@ -109,7 +115,7 @@ export function buildTags(project: Project): Tag[] {
       ...(e.image ? [...named("twitter:image", e.image), ...named("twitter:image:alt", e.imageAlt)] : []),
     ]),
     ...group("Icons", [
-      ...linked("icon", meta.iconIco, [["sizes", "32x32"]]),
+      ...linked("icon", meta.iconIco, icoSize(meta) ? [["sizes", icoSize(meta)]] : []),
       ...linked("icon", meta.iconSvg, [["type", "image/svg+xml"]]),
       ...linked("apple-touch-icon", meta.iconApple),
       ...linked("manifest", meta.manifest),

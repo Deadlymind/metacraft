@@ -5,7 +5,7 @@ import { buildJsonLd } from "@/lib/schema/build";
 import { commentText, escapeAttr, escapeText, jsonForScript, oneLine, RawCode, toJs, toPhp } from "./escape";
 import { renderRobotsTxt, renderSitemapXml } from "./files";
 import { languageLinks } from "./languages";
-import { bingRules, buildTags, effective, limitOf, robotsContent, type Tag } from "./tags";
+import { bingRules, buildTags, effective, icoSize, limitOf, robotsContent, type Tag } from "./tags";
 import type { MetaState, Project } from "./types";
 import { originOf, splitList } from "./url";
 
@@ -36,6 +36,9 @@ export function renderHead(project: Project): string {
   const intro = languageOf(project) ? `<!-- ${commentText(t("Set the language on the root element:"))} ${root(project)} -->\n` : "";
   return `${intro}${buildTags(project).map(asHtml).join("\n").replace(/^\n/, "")}\n`;
 }
+
+/** The same tags behind the root element, to compare them with those of a whole page. */
+export const renderPage = (project: Project): string => `${languageOf(project) ? root(project) : "<html>"}\n${renderHead(project)}`;
 
 /** Every JSON-LD block as its own `<script>` element. */
 export const renderJsonLd = (project: Project): string => {
@@ -71,7 +74,7 @@ export function renderNext(project: Project): string {
   const tags = splitList(meta.articleTags);
   const bing = bingRules(meta);
   const links = languageLinks(project).filter(({ url }) => url);
-  const icon = [...(words(meta.iconIco) ? [{ url: words(meta.iconIco), sizes: "32x32" }] : []), ...(words(meta.iconSvg) ? [{ url: words(meta.iconSvg), type: "image/svg+xml" }] : [])];
+  const icon = [...(words(meta.iconIco) ? [{ url: words(meta.iconIco), sizes: words(icoSize(meta)) }] : []), ...(words(meta.iconSvg) ? [{ url: words(meta.iconSvg), type: "image/svg+xml" }] : [])];
   const metadata = {
     metadataBase: origin ? new RawCode(`new URL(${JSON.stringify(origin)})`) : undefined,
     title: words(e.title),

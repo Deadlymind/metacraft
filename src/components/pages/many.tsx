@@ -103,7 +103,7 @@ export function ManyPages() {
     { id: "add", title: "Add a page", group: "Pages", run: add, when: !pasting },
   ]);
 
-  const saved = draft.refused ? "Not saved" : draft.pending ? "Saving…" : draft.savedAt !== null && started ? "Saved" : started ? "" : "Example";
+  const saved = draft.refused ? "Not saved" : draft.pending ? "Saving…" : draft.savedAt !== null && started ? "Saved" : started ? "" : "This is an example";
   return (
     <main id="content" className="many">
       {intake.field}
@@ -172,7 +172,7 @@ export function ManyPages() {
         <>
           <div className="many-find">
             <p role="status" translate="no">
-              <b>{pagesCount(list.rows.length)}</b> {wrong ? plural(wrong, "{count} needs a look.", "{count} need a look.") : t("Nothing to correct.")}
+              <b>{pagesCount(list.rows.length)}</b> <span>{wrong ? plural(wrong, "{count} needs a look.", "{count} need a look.") : t("Nothing to correct.")}</span>
             </p>
             <Choose label={t("Show")} value={only} options={[["all", "All pages"], ["remarks", "With remarks"]]} onChange={(next) => (setOnly(next), setMost(batch))} />
             <span className="many-search">

@@ -9,7 +9,7 @@ import { isLanguageTag, languageFault, languageLinks } from "./languages";
 import { descriptionReport, room, shortened, titleReport, type, withoutSiteName } from "./lengths";
 import { effective, limitOf } from "./tags";
 import type { Project, SchemaKind } from "./types";
-import { isAbsoluteUrl, originOf, parseUrl, plainUrl, resolveUrl, splitLines } from "./url";
+import { isAbsoluteUrl, isPrivateAddress, isSvg, originOf, parseUrl, plainUrl, resolveUrl, splitLines } from "./url";
 import { guessCurrency, guessDate, guessPrice, isColour, isCurrency, isRealDate, isRobotsDate } from "./values";
 
 export type IssueLevel = "error" | "warn" | "tip";
@@ -71,7 +71,8 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
   if (!canonical) add("tip", "page", "canonical", "none", t("No canonical URL. Without it, og:url is left out and search engines choose the address themselves."));
   else if (!address) add("error", "page", "canonical", "relative", t("The canonical URL must be absolute, starting with https://."), /^[\w-]+(\.[\w-]+)+(\/|$)/.test(canonical) ? set(t("Put https:// in front"), { canonical: `https://${canonical}` }) : undefined);
   else {
-    if (address.protocol === "http:") add("warn", "page", "canonical", "http", t("The canonical URL uses http://. Use https:// if the site supports it."), set(t("Change it to https"), { canonical: canonical.replace(/^http:/i, "https:") }));
+    if (isPrivateAddress(canonical)) add("error", "page", "canonical", "private", t("Only your own computer or network can reach this address."));
+    else if (address.protocol === "http:") add("warn", "page", "canonical", "http", t("The canonical URL uses http://. Use https:// if the site supports it."), set(t("Change it to https"), { canonical: canonical.replace(/^http:/i, "https:") }));
     if (address.hash) add("warn", "page", "canonical", "hash", t("The canonical URL contains a #fragment, which search engines ignore."), set(t("Remove the #fragment"), { canonical: canonical.replace(/#.*$/, "") }));
   }
 
@@ -117,8 +118,9 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
     const full = resolveUrl(e.image, origin);
     add("error", "picture", "ogImage", "relative", t("The social image must be an absolute URL (https://…). Relative paths are not fetched by link previews."), full ? set(t("Add the address of the site"), { ogImage: full }) : undefined);
   } else {
-    if (/^http:/i.test(e.image)) add("warn", "picture", "ogImage", "http", t("The social image uses http://. Some apps refuse to load images that are not https."), set(t("Change it to https"), { ogImage: e.image.replace(/^http:/i, "https:") }));
-    if (/\.svg([?#]|$)/i.test(e.image)) add("warn", "picture", "ogImage", "svg", t("SVG is not accepted as a social image by most platforms. Export it as PNG or JPEG."));
+    if (isPrivateAddress(e.image)) add("error", "picture", "ogImage", "private", t("Only your own computer or network can reach this address."));
+    else if (/^http:/i.test(e.image)) add("warn", "picture", "ogImage", "http", t("The social image uses http://. Some apps refuse to load images that are not https."), set(t("Change it to https"), { ogImage: e.image.replace(/^http:/i, "https:") }));
+    if (isSvg(e.image)) add("warn", "picture", "ogImage", "svg", t("SVG is not accepted as a social image by most platforms. Export it as PNG or JPEG."));
     if (!e.imageAlt) add("tip", "picture", "ogImageAlt", "none", t("Add alt text for the social image, for people using screen readers."));
     if (!meta.ogImageWidth.trim() || !meta.ogImageHeight.trim()) add("tip", "picture", "ogImageWidth", "none", t("Add the image width and height so link cards can lay out before the image loads."), picture ? set(t("Use {size} in the tags", { size: `${picture.width} × ${picture.height}` }), { ogImageWidth: String(picture.width), ogImageHeight: String(picture.height) }) : undefined);
   }
@@ -164,7 +166,7 @@ export function audit(project: Project, { picture = null, today = "" }: { pictur
 
   // Icons
   if (!meta.iconIco.trim() && !meta.iconSvg.trim()) add("tip", "icons", "iconIco", "none", t("No favicon. Browsers will request /favicon.ico on their own, but naming it avoids a guess."), set(t("Name the usual path"), { iconIco: "/favicon.ico" }));
-  else if (!meta.iconIco.trim() || /\.svg([?#]|$)/i.test(meta.iconIco)) add("tip", "icons", "iconIco", "svg", t("Google does not show SVG icons beside results. Add one as .ico or .png as well."), meta.iconIco.trim() ? undefined : set(t("Name the usual path"), { iconIco: "/favicon.ico" }));
+  else if (!meta.iconIco.trim() || isSvg(meta.iconIco)) add("tip", "icons", "iconIco", "svg", t("Google does not show SVG icons beside results. Add one as .ico or .png as well."), meta.iconIco.trim() ? undefined : set(t("Name the usual path"), { iconIco: "/favicon.ico" }));
 
   // Other languages
   const seen = new Map<string, number>();

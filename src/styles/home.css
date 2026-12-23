@@ -206,8 +206,7 @@
     width: 100%;
     grid-area: 2 / 1 / span 5;
   }
-  .intro,
-  .stage-note {
+  .stage > :is(.intro, .stage-note) {
     grid-column: 1 / -1;
   }
   .intro h1 {
@@ -230,7 +229,7 @@
   .stage > .reader {
     grid-column: auto;
   }
-  .intro {
+  .stage > .intro {
     grid-area: intro;
   }
   .sheet {
@@ -251,7 +250,7 @@
   .stage > .reader-voice {
     grid-area: voice;
   }
-  .stage-note {
+  .stage > .stage-note {
     grid-area: note;
   }
   /* As wide as the result above it, so that no thread runs across its remark. */

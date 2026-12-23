@@ -54,6 +54,19 @@ describe("the HTML", () => {
   });
 });
 
+describe("the favicon", () => {
+  const icons = (iconIco: string, iconSvg: string) => {
+    const project = buildPreset("blog") as Project;
+    Object.assign(project.meta, { iconIco, iconSvg });
+    return [renderHead(project).split("\n").find((line) => line.includes('rel="icon"')), /icon: \[\n\s+\{[^}]*\}/.exec(render("next", project))?.[0].includes("32x32")];
+  };
+  it("names a size only where it is needed and true: for an .ico beside an SVG", () => {
+    expect(icons("/favicon.ico", "/icon.svg")).toEqual(['<link rel="icon" href="/favicon.ico" sizes="32x32">', true]);
+    expect(icons("/favicon.ico?v=2", "")).toEqual(['<link rel="icon" href="/favicon.ico?v=2">', false]);
+    expect(icons("/icon-192.png", "/icon.svg")).toEqual(['<link rel="icon" href="/icon-192.png">', false]);
+  });
+});
+
 describe("the other formats say the same as the HTML", () => {
   it.each(all)("Astro, for %s", (_, project) => {
     const [, front, body] = render("astro", project).split(/^---\n/m);

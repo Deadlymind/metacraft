@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, picture as asPicture, save, SendMenu, toast, useCommands } from "@/kit";
 import { Choose, ColourField, SliderField } from "@/components/form/controls";
+import { Grow } from "@/components/form/fields";
 import { Painted } from "@/components/picture/painted";
 import type { Project } from "@/lib/meta/types";
 import { contrast, type Design, defaultDesign, type Letters, layouts, palettes } from "@/lib/picture/design";
@@ -111,7 +112,7 @@ export function MakerWindow({ project, design, logo, onDesign, onLogo, onUse, on
                     </button>
                   )}
                 </span>
-                <input id={`${id}-${key}`} type="text" dir="auto" maxLength={300} data-user-content="" value={design[key] ?? words[key]} onChange={(event) => onDesign({ [key]: event.target.value }, key)} />
+                <Grow id={`${id}-${key}`} single dir="auto" maxLength={300} data-user-content="" value={design[key] ?? words[key]} onChange={(text) => onDesign({ [key]: text }, key)} />
               </div>
             ))}
           </fieldset>

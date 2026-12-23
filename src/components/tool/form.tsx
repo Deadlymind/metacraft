@@ -1,7 +1,7 @@
 "use client";
 import { ArrowDown, ArrowUp, ImageUp, Plus, Trash2, Wand2 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { plural, t } from "@/i18n";
+import { locale, plural, t } from "@/i18n";
 import { readableSize } from "@/kit";
 import { Field, Grow } from "@/components/form/fields";
 import { drawingFor, Shown } from "@/components/readers/pictures";
@@ -176,7 +176,7 @@ function Cut({ picture, ratio, name, children }: { picture: { width: number; hei
         <span className="cut-frame" style={{ width: `${keptW * 100}%`, height: `${keptH * 100}%` }} aria-hidden="true" />
       </span>
       <figcaption>
-        <b>{name}</b> <span translate="no">{exact || !lost ? t("Nothing is cut off.") : from === "sides" ? t("{count} % is cut off at the sides.", { count: lost }) : t("{count} % is cut off at the top and the bottom.", { count: lost })}</span>
+        <b>{name}</b> <span translate="no">{exact || !lost ? t("Nothing is cut off.") : from === "sides" ? t("{count}% is cut off at the sides.", { count: lost }) : t("{count}% is cut off at the top and the bottom.", { count: lost })}</span>
       </figcaption>
     </figure>
   );
@@ -297,6 +297,16 @@ function RowTools({ name, index, count, onMove, onRemove }: { name: string; inde
   );
 }
 
+/** What a code stands for, in the language of the visitor. Nobody has to know that "sq" is Albanian. */
+function languageName(code: string): string {
+  try {
+    const name = new Intl.DisplayNames(locale(), { type: "language", fallback: "none" }).of(code.trim());
+    return name ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () => void }) {
   const { project, issues, onChange, onFix } = props;
   const { items, fallback } = project.languages;
@@ -312,8 +322,11 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
             <li key={index} className="row-card" data-field={`languages.${index}.lang`}>
               <span className="language-row">
                 <input aria-label={t("Language {number}", { number: index + 1 })} type="text" dir="ltr" autoCapitalize="none" spellCheck={false} data-user-content="" value={item.lang} placeholder="de" onChange={(event) => set(replaced(items, index, { ...item, lang: event.target.value }), `lang${index}`)} />
+                <span className="language-name" translate="no">
+                  {languageName(item.lang)}
+                </span>
                 <span data-field={`languages.${index}.url`}>
-                  <input aria-label={t("Address of version {number}", { number: index + 1 })} type="text" inputMode="url" dir="ltr" autoCapitalize="none" spellCheck={false} data-user-content="" value={item.url} placeholder="https://" onChange={(event) => set(replaced(items, index, { ...item, url: event.target.value }), `url${index}`)} />
+                  <Grow single aria-label={t("Address of version {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" value={item.url} placeholder="https://" onChange={(url) => set(replaced(items, index, { ...item, url }), `url${index}`)} />
                 </span>
                 <RowTools name={name} index={index} count={items.length} onRemove={() => set(without(items, index), "remove")} />
               </span>
@@ -383,7 +396,7 @@ function Crumbs({ project, source, issues, onChange, onFix }: FormProps) {
               <span className="crumb-row">
                 <input aria-label={t("Name of step {number}", { number: index + 1 })} type="text" dir="auto" {...(item.exampleName ? {} : { "data-user-content": "" })} value={item.name} placeholder={t("Name")} onChange={(event) => set(replaced(raw, index, { ...raw[index], name: event.target.value, exampleName: false }), `n${index}`)} />
                 <span data-field={`schema.breadcrumbs.${index}.url`}>
-                  <input aria-label={t("Address of step {number}", { number: index + 1 })} type="text" inputMode="url" dir="ltr" autoCapitalize="none" spellCheck={false} data-user-content="" value={item.url} placeholder={last ? t("Optional for the last step") : "https://"} onChange={(event) => set(replaced(raw, index, { ...raw[index], url: event.target.value }), `u${index}`)} />
+                  <Grow single aria-label={t("Address of step {number}", { number: index + 1 })} inputMode="url" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} data-user-content="" value={item.url} placeholder={last ? t("Optional for the last step") : "https://"} onChange={(url) => set(replaced(raw, index, { ...raw[index], url }), `u${index}`)} />
                 </span>
                 <RowTools name={t("step {number}", { number: index + 1 })} index={index} count={items.length} onMove={(by) => set(swapped(raw, index, by), "move")} onRemove={() => set(without(raw, index), "remove")} />
               </span>

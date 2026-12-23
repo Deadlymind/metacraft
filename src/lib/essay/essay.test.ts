@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderHead } from "@/lib/meta/outputs";
 import { buildPreset, presets } from "@/lib/meta/presets";
 import type { Project } from "@/lib/meta/types";
-import { gradeEssay, isPrivateAddress, weights } from "./grade";
+import { isPrivateAddress } from "@/lib/meta/url";
+import { gradeEssay, weights } from "./grade";
 import { flawedHead } from "./sample";
 import { sheetOf, toCorrect } from "./sheet";
 
@@ -98,7 +99,7 @@ describe("what is wrong is marked", () => {
     expect(gradeEssay(html).score).toBe(score);
   });
   it("addresses that only the author can open", () => {
-    expect(["http://localhost:3000/", "https://192.168.0.4/a", "http://127.0.0.1", "https://shop.test/", "https://example.com/", "https://10.example.com/"].map(isPrivateAddress)).toEqual([true, true, true, true, false, false]);
+    expect(["http://localhost:3000/", "https://192.168.0.4/a", "http://127.0.0.1", "https://shop.test/", "http://172.16.0.9/", "http://172.32.0.9/", "https://example.com/", "https://10.example.com/"].map(isPrivateAddress)).toEqual([true, true, true, true, true, false, false, false]);
   });
 });
 

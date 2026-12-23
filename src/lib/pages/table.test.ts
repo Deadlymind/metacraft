@@ -35,6 +35,10 @@ describe("checking many pages", () => {
   it("finds the mistakes of the sample", () => {
     expect(report).toEqual([[], ["warn title"], ["error title", "warn description"], ["error title", "warn description"], [], ["error title"]]);
   });
+  it("says the same as the form about pictures that are drawings and addresses that nobody else can reach", () => {
+    const rows = rowsFrom(readSheet("Title,URL,Image\nA,/a/,/a.svg\nB,http://localhost:3000/b/,/b.png\nC,/c/,/c.png?from=x.svg")).rows;
+    expect(checkPages(rows, base).map(({ findings }) => findings.filter(({ column }) => column !== "description").map(({ column, level }) => `${level} ${column}`))).toEqual([["warn image"], ["error url"], []]);
+  });
   it("sees the same address in two spellings", () => {
     const rows = rowsFrom(readSheet("Title,URL\nA,/caf%C3%A9/\nB,https://umbrellas.example.com/café/#top\nC,/tea/")).rows;
     expect(checkPages(rows, base).map(({ findings }) => findings.some(({ column }) => column === "url"))).toEqual([true, true, false]);
@@ -55,7 +59,7 @@ describe("the files", () => {
     });
     // The size in the form belongs to another picture.
     expect(files[1].text).not.toContain("og:image:width");
-    expect(files[4].text).toContain('content="https://umbrellas.example.com/img/vienna.svg"');
+    expect(files[4].text).toContain('content="https://umbrellas.example.com/img/vienna.jpg"');
   });
   it("list every address in the sitemap", () => {
     expect(files[6].text.match(/<loc>/g)).toHaveLength(6);

@@ -60,7 +60,7 @@
 .desk-text {
   display: block;
   width: 100%;
-  min-height: 420px;
+  min-height: min(420px, 46dvh);
   padding: 14px 18px;
   border: 2px solid var(--edge);
   border-radius: 0;
@@ -203,6 +203,10 @@
   }
   .desk-note {
     grid-column: 1 / -1;
+  }
+  /* Where checking is all there is, the mark and what to do next stand before the long sheet. */
+  :is(.check-page, .window) .desk:has(> .essay) .desk-side {
+    order: -1;
   }
 }
 .essay-more {

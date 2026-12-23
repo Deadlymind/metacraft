@@ -7,7 +7,7 @@ import { outputOf, type OutputId } from "@/lib/meta/outputs";
 import { renderSitemapXml } from "@/lib/meta/files";
 import { effective } from "@/lib/meta/tags";
 import type { Project } from "@/lib/meta/types";
-import { isAbsoluteUrl, originOf, parseUrl, plainUrl, resolveUrl } from "@/lib/meta/url";
+import { isAbsoluteUrl, isPrivateAddress, isSvg, originOf, parseUrl, plainUrl, resolveUrl } from "@/lib/meta/url";
 import { oneLine } from "@/lib/text/measure";
 
 export type Column = "title" | "description" | "url" | "image" | "alt";
@@ -93,9 +93,11 @@ export function checkPages(rows: readonly PageRow[], base: Project): RowReport[]
     if (echo) add("description", "warn", t("The same description as page {number}.", { number: echo }));
     if (!row.url.trim()) add("url", "warn", t("The address is missing, so the canonical link is left out."));
     else if (!fullAddress(row.url, base)) add("url", "error", t("Not a full address. Start it with https://, or give the address of the site above."));
+    else if (isPrivateAddress(fullAddress(row.url, base))) add("url", "error", t("Only your own computer or network can reach this address."));
     const double = other(addresses(row));
     if (double) add("url", "error", t("The same address as page {number}.", { number: double }));
     if (row.image.trim() && !fullAddress(row.image, base)) add("image", "warn", t("Link cards need the full address of the picture, starting with https://."));
+    else if (isSvg(row.image)) add("image", "warn", t("SVG is not accepted as a social image by most platforms. Export it as PNG or JPEG."));
     return { id: row.id, title: title.px, description: description.px, findings };
   });
 }
@@ -178,6 +180,6 @@ export const samplePages = `Title,Description,URL,Image
 "Opening Hours, Prices, Directions and What to Do When It Rains on the Way Here | Museum of Lost Umbrellas","Open daily from ten to six, and longer when it rains.",https://umbrellas.example.com/visit/,https://umbrellas.example.com/img/door.jpg
 "Report a Lost Umbrella","Tell us the colour, the train and what the weather was like. We answer within a week, and we never ask why you left it.",https://umbrellas.example.com/lost/,
 "Report a Lost Umbrella","Tell us the colour, the train and what the weather was like. We answer within a week, and we never ask why you left it.",https://umbrellas.example.com/lost-2/,
-"The Umbrella That Went to Vienna and Back","In 1974 it left on the night train alone. This is the postcard it seems to have sent.",https://umbrellas.example.com/stories/vienna/,/img/vienna.svg
+"The Umbrella That Went to Vienna and Back","In 1974 it left on the night train alone. This is the postcard it seems to have sent.",https://umbrellas.example.com/stories/vienna/,/img/vienna.jpg
 "","A shop with ponchos.",https://umbrellas.example.com/shop/,https://umbrellas.example.com/img/shop.jpg
 `;

@@ -8,7 +8,7 @@ import { checkNode, familyOf, nodesOf, typesOf } from "@/lib/schema/check";
 import { isLanguageTag, languageFault } from "@/lib/meta/languages";
 import { descriptionReport, titleReport } from "@/lib/meta/lengths";
 import { robotsRules } from "@/lib/meta/import";
-import { isAbsoluteUrl, parseUrl, plainUrl } from "@/lib/meta/url";
+import { isAbsoluteUrl, isPrivateAddress, isSvg, plainUrl } from "@/lib/meta/url";
 
 export type Tone = "good" | "doubt" | "wrong";
 
@@ -88,12 +88,6 @@ const faults: Record<Fault, string> = {
   space: "An odd space that JSON does not know. They come along when code is copied from a web page. Delete it and type a new one.",
 };
 export const faultText = (fault: Fault): string => t(faults[fault]);
-
-/** Addresses that only work on the computer of the person who wrote them. */
-export const isPrivateAddress = (value: string): boolean => {
-  const host = parseUrl(value)?.hostname ?? "";
-  return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)$|\.(local|localhost|test|internal)$/.test(host);
-};
 
 export function gradeEssay(html: string): Essay {
   const head = readHead(html);
@@ -199,7 +193,7 @@ export function gradeEssay(html: string): Essay {
   const canonicals = links(head, "canonical");
   const canonical = canonicals.find(({ value }) => value);
   if (!canonical) gap("canonical", '<link rel="canonical" href="https://…">', t("Tells search engines which address counts when several lead to this page."));
-  else if (isPrivateAddress(canonical.value)) mark("canonical", "wrong", valueOf(canonical.part, "href"), t("This address only works on the computer where the page was made."));
+  else if (isPrivateAddress(canonical.value)) mark("canonical", "wrong", valueOf(canonical.part, "href"), t("Only your own computer or network can reach this address."));
   else if (!isAbsoluteUrl(canonical.value)) {
     points.canonical = 2;
     mark("canonical", "doubt", valueOf(canonical.part, "href"), t("Write the full address, starting with https://."));
@@ -244,8 +238,8 @@ export function gradeEssay(html: string): Essay {
     if (!isAbsoluteUrl(picture.value)) {
       points.ogImage = 2;
       mark("ogImage", "wrong", where, t("Link cards need the full address here, starting with https://."));
-    } else if (isPrivateAddress(picture.value)) mark("ogImage", "wrong", where, t("This address only works on the computer where the page was made."));
-    else if (/\.svg([?#]|$)/i.test(picture.value)) {
+    } else if (isPrivateAddress(picture.value)) mark("ogImage", "wrong", where, t("Only your own computer or network can reach this address."));
+    else if (isSvg(picture.value)) {
       points.ogImage = 3;
       mark("ogImage", "wrong", where, t("Link cards do not show SVG. Use a PNG or a JPEG."));
     } else if (/^http:/i.test(picture.value)) {

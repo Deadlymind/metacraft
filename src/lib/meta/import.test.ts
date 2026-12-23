@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readHead } from "@/lib/head/read";
 import { compareHeads } from "./compare";
 import { fromHead, hasTags, minutesOf, robotsRules } from "./import";
+import { renderPage } from "./outputs";
 
 const read = (html: string) => fromHead(readHead(html));
 
@@ -31,6 +32,21 @@ describe("reading a head into the form", () => {
     expect(robotsRules(["none", "max-snippet:-1 , noarchive"])).toEqual(["none", "max-snippet:-1", "noarchive"]);
     expect(read('<meta name="robots" content="none">').project.meta.robotsFollow).toBe(false);
   });
+  it("names the rules for crawlers it has no field for", () => {
+    const { project, notes } = read('<meta name="robots" content="NoIndex, indexifembedded, max-image-preview:huge, max-snippet:-1, noodp">');
+    expect([project.meta.robotsIndex, project.meta.maxImagePreview, project.meta.maxSnippet]).toEqual([false, "", "-1"]);
+    expect(notes).toEqual(["Rules for crawlers that the form has no field for: indexifembedded, max-image-preview:huge, noodp."]);
+  });
+  it("keeps the language and the encoding of a page", () => {
+    const page = '<html lang="de"><head><meta charset="utf-8"><title>Tee</title></head>';
+    const { project, notes } = read(page);
+    expect(notes).toEqual([]);
+    expect(compareHeads(page, renderPage(project)).filter(({ state }) => state === "same" || state === "removed").map(({ name, state }) => `${state} ${name}`)).toEqual(['same <html lang="…">', "same charset", "same <title>"]);
+  });
+  it("says that a page in an old encoding has to be saved anew", () => {
+    for (const tag of ['<meta charset="windows-1252">', '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">']) expect(read(`${tag}<title>Tee</title>`).notes).toEqual(["The page is written in windows-1252. The new head says utf-8, so save the file as UTF-8 as well."]);
+    expect(read('<meta charset="UTF8"><title>Tee</title>').notes).toEqual([]);
+  });
   it("reads structured data of subtypes, graphs and other spellings", () => {
     const { project, notes } = read(`<script type="application/ld+json">{"@graph":[
       {"@type":"MusicEvent","name":"Ball","startDate":"2027-01-01","location":{"name":"Hall","address":"1 Road, Leeds"},"offers":[{"price":12,"priceCurrency":"GBP","availability":"https://schema.org/SoldOut"}]},
@@ -50,6 +66,9 @@ describe("reading a head into the form", () => {
 });
 
 describe("comparing two heads", () => {
+  it("does not call the language new when only the tags were pasted", () => {
+    expect(compareHeads("<title>A</title>", '<html lang="en"><title>A</title>').map(({ name }) => name)).toEqual(["<title>"]);
+  });
   it("tells what is new, gone, other and the same", () => {
     const before = '<html lang="en"><title>A</title><meta name="description" content="B"><meta name="keywords" content="C"><meta property="article:tag" content="1"><meta property="article:tag" content="2">';
     const after = '<html lang="en"><title>A2</title><meta name="Description" content="  B "><link rel="canonical" href="https://a.example/"><meta property="article:tag" content="1">';

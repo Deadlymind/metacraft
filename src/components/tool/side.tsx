@@ -57,7 +57,7 @@ export function ChecksPane({ issues, onGo, onFix, onFixAll }: { issues: readonly
     );
   return (
     <div className="checks">
-      {fixable ? (
+      {fixable > 1 ? (
         <button type="button" className="btn" onClick={onFixAll}>
           <ListChecks size={18} aria-hidden="true" />
           {plural(fixable, "Fix {count} of them", "Fix {count} of them")}

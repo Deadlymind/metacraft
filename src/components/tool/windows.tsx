@@ -163,6 +163,12 @@ export function LinksWindow({ project, onClose }: { project: Project; onClose: (
   const found = useMemo(() => (html.trim() ? checkReturn(project, html) : null), [project, html]);
   const others = links.filter(({ self }) => !self).length;
   const good = found && !found.none && found.version && !found.missing.length && !found.other.length;
+  if (!others)
+    return (
+      <Window title="Do they link back?" onClose={onClose}>
+        <p>Write at least one other language and its address into the form first. The links for all versions then stand here, and you can check whether another version carries them.</p>
+      </Window>
+    );
   return (
     <Window title="Do they link back?" onClose={onClose}>
       <p>Google only counts these links when every version carries all of them. The block is the same for each version.</p>

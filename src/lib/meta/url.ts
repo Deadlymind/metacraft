@@ -13,6 +13,15 @@ export function isAbsoluteUrl(value: string): boolean {
   return parseUrl(value) !== null;
 }
 
+/** Whether an address leads to an SVG. What stands behind the question mark does not count: `logo.png?from=logo.svg` is a PNG. */
+export const isSvg = (value: string): boolean => /^[^?#]*\.svg([?#]|$)/i.test(value.trim());
+
+/** Whether only the computer or the network of the person who wrote it can open an address. */
+export function isPrivateAddress(value: string): boolean {
+  const host = parseUrl(value)?.hostname ?? "";
+  return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\]|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)$|\.(local|localhost|test|internal)$/.test(host);
+}
+
 /** `https://example.com` for a canonical URL, or "" when it cannot be parsed. */
 export function originOf(value: string): string {
   return parseUrl(value)?.origin ?? "";

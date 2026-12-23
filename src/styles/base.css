@@ -55,6 +55,36 @@ html[lang="bn"] {
   --text: "Loadout Script", var(--font-text), system-ui, sans-serif;
   --plain: "Loadout Script", Arial, "Liberation Sans", Helvetica, sans-serif;
 }
+/* The shared sheet sets these four languages in the letters of the device. Here Latin words and figures keep the type
+   of the design, and "Loadout Script" lends the letters that it does not have. */
+:root:root:root:root:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) {
+  & body {
+    font-family: var(--text);
+  }
+  & :is(p, button, nav a, summary, select, input, textarea:not(.desk-text), label, a.btn, dt, dd, th, td) {
+    font-family: inherit;
+  }
+  & :is(h1, h2, h3) {
+    font-family: var(--head);
+  }
+  & .desk-text {
+    font-family: var(--code);
+  }
+  & .grow {
+    line-height: 1.55;
+  }
+  & .grow > textarea {
+    line-height: inherit;
+    letter-spacing: inherit;
+  }
+}
+/* A word is broken only where it would stick out. The shared sheet lets other languages break it anywhere. */
+html:not([lang="en"]) :is(h1, h2, h3, h4, button, .btn, label, summary, nav a, [role="tab"]) {
+  overflow-wrap: break-word;
+}
+html:not([lang="en"]) :is(button, .btn, label, nav a, [role="tab"]) {
+  hyphens: manual;
+}
 
 *,
 ::before,
@@ -91,6 +121,10 @@ main {
   white-space: pre-wrap;
 }
 .grow > textarea {
+  width: 100%;
+  min-width: 0;
+  /* Not every browser knows this yet, which is why there is a copy as well. */
+  field-sizing: content;
   resize: none;
   overflow: hidden;
 }

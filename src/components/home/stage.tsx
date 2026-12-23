@@ -55,7 +55,8 @@ function layThreads(stage: HTMLElement): { threads: Thread[]; width: number; hei
       // One lane for each colour: down the margin of a phone, or between the page and the readers beside it.
       const beside = mode === "gutter";
       const start = right !== beside ? sheet.right : sheet.left;
-      const end = right === beside ? box.right : box.left;
+      // Threads end at the edge that is nearest to them, so that none runs across what a reader says.
+      const end = right ? box.right : box.left;
       const edge = beside ? start : right ? own.right : own.left;
       const places = beside ? lanes(4, edge, end, 13) : lanes(4, edge, start, 8);
       // The first line of the page takes the lane that the others need not cross.

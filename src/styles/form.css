@@ -1,5 +1,5 @@
 /* Fields on paper: a tinted line with the colour of what it becomes */
-:is(.section, .window) :is(input[type="text"], input[type="search"], textarea, select) {
+:is(.section, .window) :is(input[type="text"], input[type="search"], textarea:not(.desk-text), select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -11,11 +11,17 @@
   font-size: 16px;
   line-height: 1.4;
 }
+/* The browser adds a little of its own at the start of a list. */
 :is(.section, .window) select {
+  padding-inline-start: 7px;
   text-overflow: ellipsis;
 }
-:is(.section, .window) textarea {
+/* As tall as what stands in them, up to a point. Where a browser does not know this yet, their rows count. */
+:is(.section, .window) textarea:not(.desk-text) {
   display: block;
+  field-sizing: content;
+  min-height: 88px;
+  max-height: 340px;
   resize: vertical;
 }
 :is(.section, .window) .grow {
@@ -25,9 +31,10 @@
   font-size: 16px;
   line-height: 1.4;
 }
-:is(.section, .window) .grow > textarea,
+:is(.section, .window) .grow > textarea:not(.desk-text),
 :is(.section, .window) .grow::after {
   min-height: 41px;
+  max-height: none;
   padding: 9px 11px;
   border: 0;
   background: none;
@@ -174,6 +181,9 @@ fieldset {
   margin: 0;
   padding: 0;
   border: 0;
+}
+fieldset > p + .entries {
+  margin-top: 16px;
 }
 legend {
   padding: 0;

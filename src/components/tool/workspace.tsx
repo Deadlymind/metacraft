@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDownToLine, Braces, ClipboardCopy, Eye, FileInput, FilePlus2, FolderOpen, GitCompare, ListChecks, Menu, PencilLine, Redo2, Undo2 } from "lucide-react";
+import { ArrowDownToLine, Braces, ClipboardCopy, Ellipsis, Eye, FileInput, FilePlus2, FolderOpen, GitCompare, ListChecks, PencilLine, Redo2, Undo2 } from "lucide-react";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { plural, t } from "@/i18n";
 import { copy, fromClassic, SendMenu, save, toast, useClassicWork, useCommands, useDraft, useHistory, useIntake } from "@/kit";
@@ -10,7 +10,7 @@ import { audit, fixAll, type Issue, type Section } from "@/lib/meta/audit";
 import { classicPage } from "@/lib/meta/classic";
 import { withMeta } from "@/lib/meta/edit";
 import { fromHead, hasTags } from "@/lib/meta/import";
-import { type OutputId, outputOf, outputs, renderHead } from "@/lib/meta/outputs";
+import { type OutputId, outputOf, outputs, renderPage } from "@/lib/meta/outputs";
 import { buildPreset, exampleProject, localizedProject, presets } from "@/lib/meta/presets";
 import { coerceProject, type Project, type SchemaKind } from "@/lib/meta/types";
 import { type ReaderId, readingOf, remarks } from "@/lib/readers/model";
@@ -79,7 +79,7 @@ export function Workspace() {
   const [view, setView] = useState<View>("page");
   const [side, setSide] = useState<Side>("code");
   const [format, setFormat] = useState<OutputId>("html");
-  const [device, setDevice] = useState<Device>("computer");
+  const [chosenDevice, setDevice] = useState<Device | null>(null);
   const [tone, setTone] = useState<Tone | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [desk, setDesk] = useState<DeskState>(emptyDesk);
@@ -89,6 +89,8 @@ export function Workspace() {
   /** Set once everything is open that the address or another page asked for. "same" is the page of the classic design as it came. */
   const [begun, setBegun] = useState<"same" | "own" | null>(null);
   const width = useSyncExternalStore(watchWidth, widthNow, () => "wide" as const);
+  // A result for a computer is too small to read on a phone, so there the drawing for phones comes first.
+  const device = chosenDevice ?? (width === "small" ? "phone" : "computer");
 
   const project = useMemo(() => localizedProject(work.project, lang), [work.project, lang]);
   const reading = useMemo(() => readingOf(project, lang), [project, lang]);
@@ -103,7 +105,7 @@ export function Workspace() {
   const issues = useMemo(() => audit(later, facts), [later, facts, lang]);
   const output = outputOf(format);
   const code = useMemo(() => output.render(later, today), [output, later, today]);
-  const head = useMemo(() => (work.before ? renderHead(later) : ""), [work.before, later]);
+  const head = useMemo(() => (work.before ? renderPage(later) : ""), [work.before, later]);
   const wrong = issues.filter(({ level }) => level === "error").length;
 
   const change = (next: (now: Project) => Project, label?: string) => doc.set((now) => ({ ...now, project: next(now.project) }), label);
@@ -308,7 +310,7 @@ export function Workspace() {
     addEventListener("scroll", note, { passive: true });
     return () => removeEventListener("scroll", note);
   }, [current, width]);
-  const saved = draft.refused ? "Not saved" : draft.pending ? "Saving…" : draft.savedAt !== null && started ? "Saved" : started ? "" : "Example";
+  const saved = draft.refused ? "Not saved" : draft.pending ? "Saving…" : draft.savedAt !== null && started ? "Saved" : started ? "" : "This is an example";
 
   return (
     <main id="content" ref={sheet} className="work" data-view={view} data-side={side}>
@@ -345,7 +347,7 @@ export function Workspace() {
           <Redo2 size={21} aria-hidden="true" />
         </button>
         <button type="button" className="icon-btn bar-more" popoverTarget="bar-menu" aria-label="New, import and projects" title="New, import and projects">
-          <Menu size={21} aria-hidden="true" />
+          <Ellipsis size={22} aria-hidden="true" />
         </button>
         <div id="bar-menu" popover="auto" className="bar-menu" onClick={(event) => event.currentTarget.matches(":popover-open") && event.currentTarget.hidePopover()}>
           <button type="button" className="bar-btn" onClick={() => setOpen("new")}>

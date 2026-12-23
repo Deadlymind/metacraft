@@ -11,7 +11,7 @@ export type PageList = { rows: PageRow[]; next: number; site: SiteSettings };
 export const firstList: PageList = { ...rowsFrom(readSheet(samplePages)), site: { address: "https://umbrellas.example.com", name: "Museum of Lost Umbrellas", lang: "en" } };
 
 /** The settings as a page of its own, so that every export is written by the same code as in the generator. */
-export const baseOf = ({ address, name, lang }: SiteSettings): Project => withMeta(emptyProject(), { canonical: address.trim(), siteName: name, lang: lang.trim() || "en", locale: localeFor(lang) });
+export const baseOf = ({ address, name, lang }: SiteSettings): Project => withMeta(emptyProject(), { canonical: address.trim(), siteName: name, lang: lang.trim(), locale: localeFor(lang) });
 
 export function coerceList(value: unknown): PageList {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof PageList, unknown>>;
@@ -21,5 +21,5 @@ export function coerceList(value: unknown): PageList {
     .slice(0, mostPages)
     .map((one, index) => ({ id: index + 1, ...(Object.fromEntries(columns.map(({ id }) => [id, word(one[id])])) as Record<Column, string>) }));
   const site = (raw.site && typeof raw.site === "object" ? raw.site : {}) as Record<string, unknown>;
-  return { rows, next: rows.length + 1, site: { address: word(site.address), name: word(site.name), lang: word(site.lang) || "en" } };
+  return { rows, next: rows.length + 1, site: { address: word(site.address), name: word(site.name), lang: typeof site.lang === "string" ? site.lang : "en" } };
 }

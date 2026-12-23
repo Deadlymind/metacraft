@@ -1,11 +1,11 @@
 // Reads a head that somebody pasted into the form.
 import { t } from "@/i18n";
 import { attribute } from "@/lib/head/scan";
-import { everything, type Head, isJsonLd, jsonBlocks, link, links, meta, metas, titles } from "@/lib/head/read";
+import { charsets, everything, type Head, isJsonLd, jsonBlocks, link, links, meta, metas, titles } from "@/lib/head/read";
 import { familyOf, nodesOf, typesOf } from "@/lib/schema/check";
 import { alternates } from "./languages";
 import { emptyProject, most, type OgType, type Project, type SchemaState } from "./types";
-import { plainUrl } from "./url";
+import { isSvg, plainUrl } from "./url";
 
 export type Imported = { project: Project; notes: string[] };
 
@@ -45,8 +45,9 @@ export function robotsRules(contents: readonly string[]): string[] {
   });
 }
 
-function readRobots({ meta: m }: Project, contents: readonly string[]) {
-  for (const rule of robotsRules(contents)) {
+/** Reads the rules into the form and gives back those it has no field for. */
+function readRobots({ meta: m }: Project, contents: readonly string[]): string[] {
+  return robotsRules(contents).filter((rule) => {
     const [, name, value = ""] = rule.match(/^([^:]+?)\s*(?::\s*(.*))?$/) ?? [];
     const key = (name ?? "").toLowerCase();
     if (key === "noindex" || key === "none") m.robotsIndex = false;
@@ -56,7 +57,8 @@ function readRobots({ meta: m }: Project, contents: readonly string[]) {
     if (key === "max-video-preview") m.maxVideoPreview = value;
     if (key === "max-image-preview" && (value === "none" || value === "standard" || value === "large")) m.maxImagePreview = value;
     if (key === "unavailable_after") m.unavailableAfter = value;
-  }
+    return !/^(all|index|follow|none|no(index|follow|archive|snippet|imageindex|translate)|max-(snippet|video-preview)|unavailable_after)$/.test(key) && !(key === "max-image-preview" && m.maxImagePreview === value);
+  });
 }
 
 function readSchema(project: Project, nodes: readonly Node[], notes: string[]) {
@@ -191,10 +193,15 @@ export function fromHead(head: Head): Imported {
   m.author = get("author");
   const colours = metas(head, "theme-color");
   m.themeColor = (colours.find(({ part }) => attribute(part, "media") === null) ?? colours[0])?.value ?? "";
-  m.includeBasics = Boolean(get("viewport"));
+  const [charset] = charsets(head);
+  // One of the two is enough to know that nothing else on the page adds them.
+  m.includeBasics = Boolean(charset || get("viewport"));
+  const encoding = charset ? (attribute(charset, "charset") ?? /charset=\s*([\w-]+)/i.exec(attribute(charset, "content") ?? "")?.[1] ?? "").trim() : "";
+  if (encoding && !/^utf-?8$/i.test(encoding)) notes.push(t("The page is written in {charset}. The new head says utf-8, so save the file as UTF-8 as well.", { charset: encoding }));
 
   const own = metas(head, "robots").map(({ value }) => value);
-  readRobots(project, own.length ? own : metas(head, "googlebot").map(({ value }) => value));
+  const strange = readRobots(project, own.length ? own : metas(head, "googlebot").map(({ value }) => value));
+  if (strange.length) notes.push(t("Rules for crawlers that the form has no field for: {rules}.", { rules: strange.join(", ") }));
   for (const rule of robotsRules(metas(head, "bingbot").map(({ value }) => value)).map((one) => one.toLowerCase().replace(/\s/g, ""))) {
     if (rule === "ai-training:disallow") m.bingTraining = "disallow";
     if (rule === "ai-grounding:disallow" || rule === "ai-grounding:disallowextended") m.bingGrounding = rule.slice(13) as typeof m.bingGrounding;
@@ -234,7 +241,7 @@ export function fromHead(head: Head): Imported {
 
   for (const { part, value } of links(head, "icon")) {
     if (!value) continue;
-    const drawn = /svg/i.test(attribute(part, "type") ?? "") || /\.svg(\?|#|$)/i.test(value);
+    const drawn = /svg/i.test(attribute(part, "type") ?? "") || isSvg(value);
     if (drawn) m.iconSvg ||= value;
     else m.iconIco ||= value;
   }

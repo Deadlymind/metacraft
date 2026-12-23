@@ -52,10 +52,9 @@
   flex: 1 1 0;
   display: flex;
   align-items: baseline;
-  justify-content: flex-end;
   gap: 10px;
   min-width: 0;
-  padding-inline: 8px 14px;
+  padding-inline: 14px;
   overflow: hidden;
   color: var(--soft);
   font-size: 15px;
@@ -395,6 +394,7 @@
   display: none;
 }
 .row-card {
+  position: relative;
   display: grid;
   gap: 8px;
   padding-bottom: 16px;
@@ -404,22 +404,38 @@
   display: flex;
   justify-content: flex-end;
 }
-.language-row {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
+/* Beside the name of the first field, which gets the height of the buttons. */
+.row-card > .row-tools {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: 0;
 }
+.row-card > .row-tools + .field > label {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline-end: 140px;
+}
+.language-row,
 .crumb-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 8px;
 }
-.crumb-row > input {
-  grid-area: 1 / 1;
+.language-row {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
 }
-.crumb-row > span:nth-child(2) {
-  grid-area: 2 / 1 / 2 / 3;
+.language-name {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.language-row, .crumb-row) > [data-field] {
+  grid-row: 2;
+  grid-column: 1 / -1;
 }
 .result-line {
   display: grid;
@@ -437,6 +453,9 @@
 .picture-top {
   display: grid;
   gap: 14px;
+}
+.picture-top .btn {
+  flex: 1 1 auto;
 }
 .cuts {
   display: grid;
@@ -643,12 +662,9 @@ dialog.window.wide {
   align-content: start;
   min-width: 0;
 }
-.maker-set fieldset {
+.maker-set > fieldset {
   display: grid;
   gap: 14px;
-}
-.maker-set legend {
-  margin-bottom: 2px;
 }
 .field-top {
   display: flex;
@@ -703,6 +719,24 @@ dialog.window.wide {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+@media (max-width: 520px) {
+  .examples {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .examples button {
+    grid-template-columns: 116px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .examples b {
+    margin-top: 0;
+  }
+  .example-picture {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}
 @media (min-width: 900px) {
   .maker-window {
     grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
@@ -739,7 +773,9 @@ dialog.window.wide {
     padding-inline: 6px;
   }
   .bar-out .btn {
+    flex: none;
     padding-inline: 13px;
+    white-space: nowrap;
   }
   .work-tabs {
     order: 10;
@@ -785,16 +821,46 @@ dialog.window.wide {
   .work[data-view="side"] > .pane:not(.pane-side) {
     display: none;
   }
+  /* So tall that the tabs keep their place at the lower edge, however little a view holds. */
   .pane {
-    min-height: calc(100dvh - 180px);
+    min-height: calc(100dvh - 121px);
   }
   .sections [role="tab"] {
     min-height: 44px;
   }
 }
-@media (max-width: 400px) {
-  .saved {
-    visibility: hidden;
+@media (max-width: 430px) {
+  .saved:not([data-refused]) {
+    display: none;
+  }
+  /* The code to copy and its button fill the line. Where they do not fit any more, they get one of their own. */
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar-out {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+  .bar-out select {
+    flex: 1 0 auto;
+    width: 84px;
+    max-width: none;
+  }
+  html:not([lang="en"]) .work .bar-out .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  .bar .icon-btn {
+    width: 40px;
+  }
+  .work .bar-out .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  .work-tabs [role="tab"] {
+    font-size: 12px;
   }
 }
 /* A phone on its side has no height to spare. */
@@ -880,7 +946,7 @@ dialog.window.wide {
 }
 @media (min-width: 1240px) {
   .work {
-    grid-template: "bar bar bar" auto "form readers tabs" auto "form readers main" minmax(0, 1fr) / minmax(360px, 400px) minmax(0, 1fr) clamp(370px, 28vw, 500px);
+    grid-template: "bar bar bar" auto "form readers tabs" auto "form readers main" minmax(0, 1fr) / clamp(400px, 27.8vw, 470px) minmax(0, 1fr) clamp(370px, 28vw, 500px);
   }
   .work > .pane-readers,
   .work:not([data-view="side"]) > .pane-side {
@@ -901,7 +967,7 @@ dialog.window.wide {
 /* The readers decide by their own width how many stand beside each other. */
 @media (min-width: 860px) {
   .readers {
-    grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(258px, 30%), 1fr));
     column-gap: 30px;
     align-items: start;
   }
@@ -916,5 +982,15 @@ dialog.window.wide {
   }
   .readers > .stage-note {
     order: 3;
+  }
+  /* With room for three, the tab stands beside the result, and the pictures share a line with the voice. */
+  @container (min-width: 880px) {
+    .readers > .reader-search {
+      grid-column: 1 / -2;
+    }
+    .readers > .reader-tab {
+      order: 0;
+      grid-column: -2 / -1;
+    }
   }
 }
