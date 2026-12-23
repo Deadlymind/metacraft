@@ -232,6 +232,7 @@ code {
 }
 .brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   font: 600 20px/1 var(--head);
@@ -303,6 +304,21 @@ code {
 .dark .sun,
 :root:not(.dark) .moon {
   display: none;
+}
+/* Many languages have longer words than English. They get the room of the gaps, and where that is not enough,
+   the privacy page is left to the foot of the page. */
+@media (min-width: 1000px) and (max-width: 1439px) {
+  html:not([lang="en"]) .top {
+    gap: 12px;
+  }
+  html:not([lang="en"]) .pages a {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1279px) {
+  html:is([lang="es"], [lang="id"], [lang="it"], [lang="nl"], [lang="pt"], [lang="ru"], [lang="uk"], [lang="vi"]) .pages a[href="/privacy/"] {
+    display: none;
+  }
 }
 @media (max-width: 999px) {
   .pages-button {

@@ -3,7 +3,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { button, codeFor, copied, field, open, part, saved, section, tagsOf, undo, unzipped, view, dialog } from "./generator";
 import { png } from "./samples";
-import { overflow, settle, shoot, watch } from "./site";
+import { calm, overflow, settle, shoot, watch } from "./site";
 
 const title = 'Tea & "Biscuits" <now>';
 const description = "A cup, a plate & nobody who counts.";
@@ -275,6 +275,19 @@ for (const [width, height, lang] of [[1440, 900, "en"], [1240, 800, "en"], [1440
     });
     expect(crossed).toEqual([]);
   });
+
+test("the header keeps to one line where the words are long", async ({ page }) => {
+  for (const lang of ["ru", "uk", "es", "fr"]) {
+    await page.goto(`/generator/?lang=${lang}`);
+    await page.waitForFunction((code) => document.documentElement.lang === code, lang);
+    await calm(page);
+    for (const width of [1440, 1280, 1100, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      const tall = await page.locator(".top").evaluate((top) => top.getBoundingClientRect().height);
+      expect(tall, `${lang} at ${width} pixels`).toBeLessThan(64);
+    }
+  }
+});
 
 test("shows a picture from the device without sending it anywhere", async ({ page, baseURL }) => {
   const sent: string[] = [];
