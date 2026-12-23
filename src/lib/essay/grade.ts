@@ -58,7 +58,10 @@ export type CheckId = keyof typeof weights;
 const partOf: Partial<Record<CheckId, CheckId>> = { titleLength: "title", descriptionLength: "description", ogImageSize: "ogImage", ogImageAlt: "ogImage" };
 const checks: Partial<Record<string, CheckId>> = { open: "head", below: "head", title: "titleLength", description: "descriptionLength" };
 /** The check that a remark is about, for remarks that cost points. */
-const checkOf = (id: string): string => checks[id.replace(/-.*/s, "")] ?? id.replace(/-.*/s, "");
+const checkOf = (id: string): string => {
+  const [check] = id.split("-");
+  return checks[check] ?? check;
+};
 
 export type Essay = {
   head: Head;

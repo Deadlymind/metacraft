@@ -30,8 +30,9 @@ describe("what an example leaves behind", () => {
     expect(leftovers(withMeta(fromHead(readHead(flawedHead)).project, mine))).toContain("ogTitle");
   });
   it("is found in a page that was stored without a list of its example texts", () => {
-    const { exampleFields: _, ...old } = withMeta(example("blog"), mine);
-    expect(leftovers(coerceProject(JSON.parse(JSON.stringify(old))))).toContain("author");
+    const old = JSON.parse(JSON.stringify(withMeta(example("blog"), mine))) as Project;
+    delete old.exampleFields;
+    expect(leftovers(coerceProject(old))).toContain("author");
   });
   it("is only what gets into the code", () => {
     const page = withMeta(example("product"), { ...mine, ogType: "article" });
