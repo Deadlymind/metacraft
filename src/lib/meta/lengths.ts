@@ -11,8 +11,8 @@ export const type = { title: 20, description: 14 } as const;
  */
 export const room = { title: 580, description: 920, phoneDescription: 680 } as const;
 
-/** Below these a text leaves most of its room empty. */
-const few = { title: 30, description: 70 };
+/** With fewer letters a text can hardly say what is on the page. There is no smallest length that search engines ask for. */
+const few = { title: 20, description: 50 };
 
 export type LengthStatus = "empty" | "short" | "good" | "long";
 export type LengthReport = { chars: number; px: number; status: LengthStatus; message: string; lost: string };
@@ -27,7 +27,7 @@ export function titleReport(text: string): LengthReport {
   if (!chars) return report("empty", t("Add a title. It is the headline of the search result."));
   if (px > room.title) return report("long", t("About {width}px too wide: the end will probably be cut off in search results.", { width: px - room.title }), cutAtWord(clean, type.title, room.title).lost);
   // Short only when it is also narrow: Chinese, Japanese and Korean titles fill the line with few characters.
-  if (chars < few.title && px < room.title / 2) return report("short", t("Quite short. There is room to say what the page is about."));
+  if (chars < few.title && px < room.title / 3) return report("short", t("Quite short. There is room to say what the page is about."));
   return report("good", t("Fits on one line in search results."));
 }
 
@@ -38,7 +38,7 @@ export function descriptionReport(text: string): LengthReport {
   const report = (status: LengthStatus, message: string, lost = ""): LengthReport => ({ chars, px, status, message, lost });
   if (!chars) return report("empty", t("Add a description. Without one, search engines pick their own snippet."));
   if (px > room.description) return report("long", t("Longer than desktop results usually show. Put the important part first."), cutAtWord(clean, type.description, room.description).lost);
-  if (chars < few.description && px < room.description / 2) return report("short", t("Quite short. Search engines may replace it with text from the page."));
+  if (chars < few.description && px < room.description / 3) return report("short", t("Quite short. Search engines may replace it with text from the page."));
   if (px > room.phoneDescription) return report("good", t("Fits desktop results. Mobile results will cut it a little earlier."));
   return report("good", t("Fits desktop and mobile results."));
 }

@@ -13,6 +13,9 @@ export async function loadEarlier(): Promise<Earlier[]> {
 }
 
 let turn: Promise<void> = Promise.resolve();
+/** Nobody waits longer than this for a store that does not answer, in milliseconds. */
+const patience = 500;
+
 /** Done as soon as the page is safe, or when this browser stores nothing. One after the other, so that none is written over. */
 export function keepEarlier(work: Work, now: number): Promise<void> {
   turn = turn
@@ -24,5 +27,5 @@ export function keepEarlier(work: Work, now: number): Promise<void> {
       await writeKey(kept.earlier, list);
     })
     .catch(() => undefined);
-  return turn;
+  return Promise.race([turn, new Promise<void>((done) => setTimeout(done, patience))]);
 }
