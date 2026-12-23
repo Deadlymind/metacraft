@@ -85,3 +85,15 @@ test("the button on the privacy page deletes the work of both designs, after a q
   await expect(page.getByRole("dialog").getByText("Nothing saved yet.")).toBeVisible();
   expect(faults).toEqual([]);
 });
+
+test("robots.txt of the classic design keeps the spaces of an address", async ({ page }) => {
+  const faults = listen(page);
+  await open(page, "/generator/", "classic");
+  await page.getByRole("tablist", { name: "Form sections" }).getByRole("tab", { name: "Files" }).click();
+  await page.locator("#f-disallow").fill("/my page/\nDisallow: /timetable 2025/\nhttps://ferries.example/cart/");
+  await page.getByRole("tablist", { name: "Result views" }).getByRole("tab", { name: "Code" }).click();
+  await page.getByRole("tablist", { name: "Output format" }).getByRole("tab", { name: "robots.txt" }).click();
+  // "/mypage/" was another address, and the page that nobody should find stood open.
+  for (const line of ["Disallow: /my%20page/", "Disallow: /timetable%202025/", "Disallow: /cart/"]) await expect(page.getByLabel("robots.txt output")).toContainText(line);
+  expect(faults).toEqual([]);
+});
