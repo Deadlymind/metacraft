@@ -63,18 +63,6 @@
   margin-bottom: 8px;
   font-weight: 500;
 }
-.desk-text {
-  display: block;
-  width: 100%;
-  min-height: min(420px, 46dvh);
-  padding: 14px 18px;
-  border: 2px solid var(--edge);
-  border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 400 15px/1.75 var(--code);
-  resize: vertical;
-}
 
 /* Ruled paper: every line of the head stands on a line of the page. */
 .essay {

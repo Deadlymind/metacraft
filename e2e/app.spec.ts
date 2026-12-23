@@ -536,6 +536,9 @@ test("checks a whole list of pages and hands out a file for each", async ({ page
   await button(page, "Paste a table").click();
   const paste = dialog(page, "Paste a table");
   await expect(paste.getByRole("textbox")).toBeFocused();
+  // As wide as the window, although no other page was visited before.
+  const [wide, room] = await Promise.all([paste.getByRole("textbox"), paste.locator(".window-label")].map((one) => one.evaluate((element) => element.getBoundingClientRect().width)));
+  expect(wide).toBe(room);
   await expect(button(page, "Load the pages")).toBeDisabled();
   await paste.getByRole("textbox").fill("Title\tDescription\tURL\nTea\tA cup, with milk.\t/tea/\nCoffee\tA cup, without.\t/coffee/\nTea\tA cup, with ice.\t/tea/\n");
   await button(page, "Load 3 pages").click();

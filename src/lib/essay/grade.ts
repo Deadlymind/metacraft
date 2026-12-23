@@ -57,7 +57,7 @@ export const weights = {
 export type CheckId = keyof typeof weights;
 /** Without a title there is no length of a title either. What is missing pays for both. */
 const partOf: Partial<Record<CheckId, CheckId>> = { titleLength: "title", descriptionLength: "description", ogImageSize: "ogImage", ogImageAlt: "ogImage" };
-const checks: Partial<Record<string, CheckId>> = { open: "head", below: "head", title: "titleLength", description: "descriptionLength" };
+const checks: Partial<Record<string, CheckId>> = { open: "head", below: "head", curly: "head", title: "titleLength", description: "descriptionLength" };
 /** The check that a remark is about, for remarks that cost points. */
 const checkOf = (id: string): string => {
   const [check] = id.split("-");
@@ -133,7 +133,9 @@ export function gradeEssay(html: string, today = ""): Essay {
   for (const part of everything(head)) {
     // Inside straight quotation marks a curly one is part of the text.
     const curly = part.attributes.find(({ value, valueFrom }) => /^[“”„«»]/.test(value) && !/["']/.test(html.charAt(valueFrom - 1)));
-    if (curly) mark(`curly-${part.from}`, "wrong", { from: curly.from, to: curly.to }, t("Curly quotation marks. HTML wants straight ones, or the value is cut at its first space."));
+    if (!curly) continue;
+    points.head = Math.min(points.head, 5);
+    mark(`curly-${part.from}`, "wrong", { from: curly.from, to: curly.to }, t("Curly quotation marks. HTML wants straight ones, or the value is cut at its first space."));
   }
 
   // The letters, the screen, the language
@@ -217,7 +219,8 @@ export function gradeEssay(html: string, today = ""): Essay {
     mark("canonical", "doubt", valueOf(canonical.part, "href"), t("The canonical URL contains a #fragment, which search engines ignore."));
   } else {
     full("canonical");
-    mark("canonical", "good", range(canonical.part), t("The address that counts."));
+    // When another one says something else, no address counts for sure.
+    if (canonicals.every(({ value }) => plainUrl(value) === plainUrl(canonical.value))) mark("canonical", "good", range(canonical.part), t("The address that counts."));
   }
   const robots = [...metas(head, "robots"), ...metas(head, "googlebot")];
   const hidden = robots.find(({ value }) => robotsRules([value]).some((rule) => /^(noindex|none)$/i.test(rule)));
@@ -328,7 +331,7 @@ export function gradeEssay(html: string, today = ""): Essay {
       if (wrong.length) {
         points.data = Math.min(points.data, wrong.some(({ level }) => level === "error") ? 2 : 4);
         wrong.slice(0, 4).forEach((one, index) => mark(`data-${part.from}-${index}`, one.level === "error" ? "wrong" : "doubt", placeOf(part, one.path), one.text));
-      } else if (nodes.some((node) => familyOf(node))) mark(`data-${part.from}`, "good", range({ ...part, to: Math.min(part.to, part.textFrom) }), t("Structured data for {type}, complete.", { type: nodes.flatMap(typesOf).filter(Boolean).slice(0, 3).join(", ") }));
+      } else if (nodes.some((node) => familyOf(node))) mark(`data-${part.from}`, "good", range({ ...part, to: Math.min(part.to, part.textFrom) }), t("Structured data for {type}. Nothing required is missing.", { type: nodes.flatMap(typesOf).filter(Boolean).slice(0, 3).join(", ") }));
     }
   }
 
@@ -355,11 +358,17 @@ export function gradeEssay(html: string, today = ""): Essay {
   const lost = new Set(below.map((part) => part.from));
   marks.splice(0, marks.length, ...marks.filter(({ tone, from }) => tone !== "good" || !lost.has(from)));
   marks.sort((a, b) => a.from - b.from || a.to - b.to);
-  return { head, marks, gaps, points, score, verdict: verdictOf(score) };
+  return { head, marks, gaps, points, score, verdict: verdictOf(score, [...marks.filter(({ tone }) => tone !== "good"), ...gaps]) };
 }
 
-export const verdictOf = (score: number): string =>
-  score >= 97 ? t("Nothing to correct.") : score >= 85 ? t("Very good. Only small things are left.") : score >= 70 ? t("Good, with gaps.") : score >= 50 ? t("It works, but much gets lost on the way.") : t("See me after class.");
+/** The sentence under the mark. It says "nothing" and "small" only when that is true of every remark. */
+function verdictOf(score: number, left: readonly { id: string; lost: number }[]): string {
+  if (!left.length) return t("Nothing to correct.");
+  // A page does well without structured data. Whatever else costs five points keeps a reader from something.
+  const small = left.every(({ id, lost }) => lost < 5 || id === "data");
+  if (score >= 85 && small) return t("Very good. Only small things are left.");
+  return score >= 70 ? t("Good, with gaps.") : score >= 50 ? t("It works, but much gets lost on the way.") : t("See me after class.");
+}
 
 /** Where the part of a text stands that has no room. Spaces and entities may be written differently in the source. */
 function lostIn(html: string, where: { from: number; to: number }, lost: string): { from: number; to: number } {

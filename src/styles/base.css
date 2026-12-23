@@ -459,9 +459,26 @@ code {
   text-decoration-style: dotted;
   cursor: not-allowed;
 }
+/* The field for a head or a table, on three pages and in two windows */
+.desk-text {
+  display: block;
+  width: 100%;
+  min-height: min(420px, 46dvh);
+  padding: 14px 18px;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.75 var(--code);
+  resize: vertical;
+}
 @media (pointer: coarse) {
   .act {
     min-height: 44px;
+  }
+  /* Below 16 pixels an iPhone enlarges the whole page as soon as the field is touched. */
+  .desk-text {
+    font-size: 16px;
   }
   .icon-btn {
     min-width: 40px;

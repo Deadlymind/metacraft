@@ -146,7 +146,7 @@ export function Stage({ page, onPage }: { page: Page; onPage: (page: Page) => vo
               {own.map(({ key, path, reader, bar }) => (
                 <g key={key} data-reader={reader} className="thread">
                   <path d={path} pathLength={1} />
-                  <path d={`M${bar.x} ${bar.y - 1}V${bar.y + bar.height + 1}`} className="bar" />
+                  <path d={`M${bar.x} ${bar.y - 1}V${bar.y + bar.height + 1}`} />
                   {beat?.strand === strand ? <path key={beat.count} d={path} pathLength={1} className="pulse" /> : null}
                 </g>
               ))}

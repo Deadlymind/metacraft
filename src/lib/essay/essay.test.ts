@@ -61,8 +61,26 @@ describe("marking a head", () => {
     expect(costs(good.replace(/<title>.*<\/title>/, ""))).toEqual(["title 14"]);
     expect(costs(good.replace(/ {2}<meta name="description".*\n/, ""))).toEqual(["description 11"]);
     expect(costs(good.replace(/ {2}<meta property="og:image.*\n/g, ""))).toEqual(["ogImage 14"]);
+    expect(costs(swap('content="Small Regrets"', "content=“Small Regrets”"))).toEqual(["curly 3"]);
     expect(costs(good.replace("</head>", '<title>Two</title><title>Three</title><meta name="description" content="Two"><meta property="og:type" content="website"></head>'))).toEqual(["twice-<title> 3", "twice-description 3"]);
     for (const html of ["", "hello there", "<title></title>", "<html><meta charset=latin1><img>", "</head><body><link rel=canonical href=/a><title>Late</title>", '<script type="application/ld+json">{"@type":"Event",}</script>']) costs(html);
+  });
+  it("says nothing and small only when that is true", () => {
+    const said = (html: string) => gradeEssay(html, "2026-12-23").verdict;
+    expect(said(good)).toBe("Nothing to correct.");
+    // A remark that costs nothing is a remark all the same.
+    expect(said(swap("</head>", '<meta name="keywords" content="cat"></head>'))).toBe("Very good. Only small things are left.");
+    expect(said(swap('charset="utf-8"', 'charset="iso-8859-1"'))).toBe("Very good. Only small things are left.");
+    expect(said(good.replace(/ {2}<script.*\n/, ""))).toBe("Very good. Only small things are left.");
+    // 94, 95 and 95 points, but the page or its address does not arrive, or a phone shows it tiny.
+    expect(said(swap('<link rel="icon"', '<meta name="robots" content="noindex"><link rel="icon"'))).toBe("Good, with gaps.");
+    expect(said(swap('<link rel="canonical" href="https://example.com/cats/"', '<link rel="canonical" href="http://localhost:3000/cats/"'))).toBe("Good, with gaps.");
+    expect(said(good.replace(/ {2}<meta name="viewport".*\n/, ""))).toBe("Good, with gaps.");
+    expect(said(flawedHead)).toBe("See me after class.");
+  });
+  it("puts a check mark at an address only when no other one contradicts it", () => {
+    const counts = (more: string) => gradeEssay(swap("</head>", `${more}</head>`)).marks.some(({ id, tone }) => id === "canonical" && tone === "good");
+    expect([counts(""), counts('<link rel="canonical" href="https://example.com/cats/">'), counts('<link rel="canonical" href="https://example.com/dogs/">')]).toEqual([true, true, false]);
   });
   it("marks exactly the words that get lost", () => {
     const lost = gradeEssay(swap("How to Apologise to a Cat You Have Stepped On<", "How to Apologise to a Cat You Have Just Stepped On &amp; Other Small Regrets<")).marks.find(({ id }) => id === "title");
@@ -103,7 +121,7 @@ describe("what is allowed is not marked", () => {
 describe("what is wrong is marked", () => {
   it.each([
     ["an address in the body", ["</head>\n<body>", '</head>\n<body><link rel="canonical" href="https://example.com/b/">'], ["22 wrong below", '22 wrong twice-rel="canonical"'], 92],
-    ["curly quotation marks around a value", ['content="Small Regrets"', "content=“Small Regrets”"], ["14 wrong curly"], 100],
+    ["curly quotation marks around a value", ['content="Small Regrets"', "content=“Small Regrets”"], ["14 wrong curly"], 97],
     ["an old encoding", ['charset="utf-8"', 'charset="iso-8859-1"'], ["4 doubt charset"], 98],
     ["a page nobody can zoom", ["initial-scale=1", "initial-scale=1, maximum-scale=1"], ["5 doubt viewport"], 98],
     ["words in the head", ["  <link rel=\"icon\"", "  Hello <link rel=\"icon\""], ["9 wrong head"], 92],
