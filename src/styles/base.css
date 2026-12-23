@@ -56,6 +56,11 @@ html[lang="bn"] {
   --plain: "Loadout Script", Arial, "Liberation Sans", Helvetica, sans-serif;
   --code: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", "Loadout Script", monospace;
 }
+/* The two typefaces lack most letters of Vietnamese. A word in the letters of the device looks better than one in two typefaces. */
+html[lang="vi"] {
+  --head: "Segoe UI", system-ui, sans-serif;
+  --text: "Segoe UI", system-ui, sans-serif;
+}
 /* The shared sheet sets these four languages in the letters of the device. Here Latin words and figures keep the type
    of the design, and "Loadout Script" lends the letters that it does not have. */
 :root:root:root:root:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) {
@@ -235,7 +240,7 @@ code {
   flex: none;
   align-items: center;
   gap: 10px;
-  font: 600 20px/1 var(--head);
+  font: 600 20px/1 var(--font-headline), var(--head);
   letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;

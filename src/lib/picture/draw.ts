@@ -11,6 +11,13 @@ const families: Record<Letters, string> = {
   mono: 'Consolas, "SF Mono", Menlo, "Courier New", monospace',
 };
 
+/** Letters of Vietnamese that the headline typeface lacks. */
+const missing = /[\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef1\u1ef4-\u1ef7]/;
+
+/** The letters for a picture with this text. A word in two typefaces looks broken, so then all of it is set in the second one. */
+export const familyFor = (letters: Letters, headline: string, text: string): string =>
+  letters === "headline" && headline && !missing.test(text.normalize("NFC")) ? `${headline}, ${families.headline}` : families[letters];
+
 /** Arabic, Hebrew and their relatives run from the right, whatever language the page around them has. */
 export function runsRight(text: string): boolean {
   const letter = text.match(/\p{L}/u)?.[0] ?? "";
@@ -72,10 +79,10 @@ export function paint(canvas: HTMLCanvasElement, design: Design, words: Words, l
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const family = design.letters === "headline" && headline ? `${headline}, ${families.headline}` : families[design.letters];
   const title = words.title.trim();
   const subtitle = words.subtitle.trim();
   const label = words.label.trim();
+  const family = familyFor(design.letters, headline, `${title}${subtitle}${label}`);
   const right = runsRight(`${title}${subtitle}${label}`);
   // Everything is laid out from the left and turned over for scripts that run from the right.
   const at = (x: number, w = 0) => (right ? width - x - w : x);

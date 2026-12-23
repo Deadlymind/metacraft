@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildPreset } from "@/lib/meta/presets";
 import type { Project } from "@/lib/meta/types";
 import { coerceDesign, contrast, crop, defaultDesign, palettes } from "./design";
+import { familyFor } from "./draw";
 import { wordsFor } from "./words";
 
 describe("a link picture", () => {
@@ -26,6 +27,13 @@ describe("a link picture", () => {
     expect(wordsFor(project, { ...defaultDesign, title: "" }).title).toBe("");
     project.meta.ogTitle = "";
     expect(wordsFor(project).title).toBe("How to Proof Sourdough in a Cold Kitchen");
+  });
+  it("never sets one word in two typefaces", () => {
+    for (const text of ["Crème brûlée", "Zażółć gęślą jaźń", "Şehir ışığı", "Привет, HTML", "猫への謝り方"]) expect(familyFor("headline", "Stack", text)).toMatch(/^Stack, /);
+    // Vietnamese, with letters in one piece and in parts
+    for (const text of ["Phở bò", "Người đọc", "Một trang".normalize("NFD")]) expect(familyFor("headline", "Stack", text)).not.toContain("Stack");
+    expect(familyFor("serif", "Stack", "Crème brûlée")).toMatch(/^Georgia/);
+    expect(familyFor("headline", "", "Crème brûlée")).toMatch(/^"Segoe UI"/);
   });
   it("comes back from a draft with only what it knows", () => {
     expect(coerceDesign({ layout: "banner", color1: "#ABCDEF", color2: "red", angle: 900, title: "", letters: "comic" })).toEqual({ ...defaultDesign, layout: "banner", color1: "#ABCDEF", angle: 180, title: "" });
