@@ -16,7 +16,7 @@ export default function NotFound() {
       <Header />
       <main id="content" className="words lost">
         <h1>This page could not be found</h1>
-        <p>The thread ends here. The link may be broken, or the page may have moved.</p>
+        <p className="words-lead">The thread ends here. The link may be broken, or the page may have moved.</p>
         <svg className="lost-thread" viewBox="0 0 720 150" aria-hidden="true">
           <path d="M0 24h210c90 0 60 86 130 86 58 0 66-66 22-66-50 0-42 88 34 88 60 0 74-52 128-52" />
           <path d="m524 80 20-9M524 80l22 2M524 80l17 13" className="lost-end" />

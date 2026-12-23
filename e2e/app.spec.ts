@@ -1,7 +1,7 @@
 // The main journeys: write a page and take its tags away, on a computer, on a phone and without a mouse; come back to
 // the draft; pictures, projects, imports, languages and structured data; and work that an older version has saved.
 import { expect, type Page, test } from "@playwright/test";
-import { button, codeFor, copied, field, open, part, saved, section, tagsOf, unzipped, view, dialog } from "./generator";
+import { button, codeFor, copied, field, open, part, saved, section, tagsOf, undo, unzipped, view, dialog } from "./generator";
 import { png } from "./samples";
 import { overflow, settle, shoot, watch } from "./site";
 
@@ -50,9 +50,9 @@ test("writes tags that a browser reads as they were meant, and finds the draft a
   expect(file.name).toBe("head.html");
   expect(file.bytes.toString("utf8").trim()).toBe(code.trim());
 
-  await button(page, "Undo").click();
+  await undo(page).click();
   await expect(part(page, "feed", "address")).toHaveText("example.com");
-  await button(page, "Undo").click();
+  await undo(page).click();
   await expect(field(page, "Description")).toHaveValue(/Sit down on the floor/);
   await button(page, "Redo").click();
   await button(page, "Redo").click();
@@ -73,7 +73,7 @@ test("says the same in every format, and remembers which one was chosen", async 
     ["Next.js", "metadata.ts", 'title: "Tea at Four"'],
     ["Nuxt", "head.vue", "Tea at Four"],
     ["Astro", "Head.astro", "Tea at Four"],
-    ["SvelteKit", "Head.svelte", "<title>Tea at Four</title>"],
+    ["SvelteKit", "Head.svelte", 'const title = "Tea at Four";'],
     ["PHP", "head.php", "'Tea at Four'"],
   ]) {
     await codeFor(page, name);
@@ -124,7 +124,7 @@ test.describe("on a phone", () => {
     const below = await page.evaluate(() => scrollY);
     expect(below).toBeGreaterThan(300);
     const places: number[] = [];
-    for (const [name, first] of [["Readers", ".reader-search .drawing"], ["Code", ".code-pane > p"], ["Checks", ".pane-side"], ["Compare", ".pane-side .empty"]]) {
+    for (const [name, first] of [["Readers", ".pane-readers .reader-search .drawing"], ["Code", ".code-pane > p"], ["Checks", ".pane-side"], ["Compare", ".pane-side .empty"]]) {
       await view(page, name).tap();
       await expect(page.locator(first)).toBeInViewport();
       places.push(Math.round((await tabs.boundingBox())?.y ?? -1));
@@ -229,7 +229,7 @@ test("shows a picture from the device without sending it anywhere", async ({ pag
   const sent: string[] = [];
   page.on("request", (request) => {
     const own = request.url().startsWith(baseURL ?? "-") || /^(blob|data):/.test(request.url());
-    if (!own || request.method() !== "GET") sent.push(`${request.method()} ${request.url()}`);
+    if (!own || !/^(GET|HEAD)$/.test(request.method())) sent.push(`${request.method()} ${request.url()}`);
   });
   await open(page, "/generator/");
   await section(page, "Picture").click();
@@ -276,7 +276,7 @@ test("makes a picture with the title of the page", async ({ page }) => {
   await maker.getByRole("button", { name: "Use in the previews" }).click();
   await expect(maker).toBeHidden();
   await expect(page.locator('.reader-chat img[src^="blob:"]')).toBeVisible();
-  await button(page, "Undo").click();
+  await undo(page).click();
   await expect(page.locator('.reader-chat img[src^="blob:"]')).toHaveCount(0);
 });
 
@@ -340,8 +340,8 @@ test("takes over the head of a page and shows what changes", async ({ page }) =>
   const change = page.locator('.changes [data-state="changed"]').first();
   await expect(change.locator("del")).toHaveText("Teekannen & mehr");
   await expect(change.locator("ins")).toHaveText("Teekannen");
-  await button(page, "Undo").click();
-  await button(page, "Undo").click();
+  await undo(page).click();
+  await undo(page).click();
   await expect(field(page, "Title")).toHaveValue(/How to Apologise to a Cat/);
 });
 
@@ -395,6 +395,14 @@ test("builds structured data and says what a search engine misses", async ({ pag
   await expect(start.locator(".field-issue")).toBeVisible();
   await field(page, "Starts").fill("2027-05-21T19:30");
   await expect(start.locator(".field-issue")).toHaveCount(0);
+
+  // A check leads to its field far down in the form, and the page around the form stays where it is.
+  await view(page, "Checks").click();
+  await page.locator(".check-go", { hasText: "location.address is missing" }).click();
+  await expect(field(page, "Street and number")).toBeFocused();
+  await expect(field(page, "Street and number")).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
   await field(page, "Place").fill("Halfway Hall");
   await field(page, "City").fill("Leeds");
   await codeFor(page, "JSON-LD");
@@ -453,7 +461,7 @@ test("checks a whole list of pages and hands out a file for each", async ({ page
 
   await line(2).getByRole("button", { name: "Remove page 2" }).click();
   await expect(page.locator(".many-find")).toContainText("2 pages");
-  await button(page, "Undo").first().click();
+  await undo(page).click();
   await expect(line(2)).toContainText("Coffee");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();

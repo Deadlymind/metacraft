@@ -244,7 +244,14 @@ export function Workspace() {
     const box = document.querySelector<HTMLElement>(`.pane-form [data-field="${CSS.escape(jump.field)}"]`);
     const target = box?.querySelector<HTMLElement>("textarea, input, select") ?? box?.querySelector<HTMLElement>("button");
     target?.focus({ preventScroll: true });
-    (box ?? document.querySelector(".pane-form"))?.scrollIntoView({ block: "center" });
+    const pane = document.querySelector<HTMLElement>(".pane-form");
+    if (!pane) return;
+    // On wide screens the column scrolls and the page around it stays where it is.
+    if (box && getComputedStyle(pane).overflowY === "auto") {
+      const field = box.getBoundingClientRect();
+      const room = pane.getBoundingClientRect();
+      pane.scrollBy(0, field.top + field.height / 2 - room.top - room.height / 2);
+    } else (box ?? pane).scrollIntoView({ block: "center" });
   }, [jump]);
 
   const fix = (issue: Issue) => {

@@ -11,7 +11,8 @@ export function Grow({ value, onChange, single, className, ...rest }: { value: s
         value={value}
         // A title is one line, whatever is pasted into it.
         onChange={(event) => onChange(single ? event.target.value.replace(/\s*[\r\n]+\s*/g, " ") : event.target.value)}
-        onKeyDown={single ? (event) => event.key === "Enter" && event.preventDefault() : undefined}
+        // Only Enter by itself: with Ctrl it copies the code, and while somebody picks a Japanese word it belongs to the keyboard.
+        onKeyDown={single ? (event) => event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.nativeEvent.isComposing && event.preventDefault() : undefined}
       />
     </span>
   );

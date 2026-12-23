@@ -54,6 +54,7 @@ html[lang="bn"] {
   --head: "Loadout Script", var(--font-headline), system-ui, sans-serif;
   --text: "Loadout Script", var(--font-text), system-ui, sans-serif;
   --plain: "Loadout Script", Arial, "Liberation Sans", Helvetica, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", "Loadout Script", monospace;
 }
 /* The shared sheet sets these four languages in the letters of the device. Here Latin words and figures keep the type
    of the design, and "Loadout Script" lends the letters that it does not have. */
@@ -66,6 +67,7 @@ html[lang="bn"] {
   }
   & :is(h1, h2, h3) {
     font-family: var(--head);
+    line-height: 1.32;
   }
   & .desk-text {
     font-family: var(--code);
@@ -493,17 +495,6 @@ dialog.window::backdrop {
 }
 
 /* Text pages */
-.words {
-  width: min(100%, 760px);
-  margin-inline: auto;
-  padding: clamp(28px, 6vw, 72px) var(--side) 80px;
-}
-.words h1 {
-  font-size: clamp(38px, 6vw, 68px);
-}
-.words > p {
-  margin-top: 18px;
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

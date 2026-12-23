@@ -145,9 +145,8 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
           />
           <p className="desk-tip">Open the page, show its source with Ctrl+U, select everything and copy it. Nothing in it is run or loaded.</p>
         </div>
-      ) : (
-        <EssaySheet essay={essay} />
-      )}
+      ) : null}
+      {/* The mark comes before the sheet, which is long. Only beside each other does the eye start with the sheet. */}
       <div className="desk-side">
         {writing && !readable ? (
           <p className="desk-empty">{text.trim() ? "There are no tags in this text yet. It should have a <title> or a <meta>." : "The mark appears here while you paste."}</p>
@@ -198,6 +197,7 @@ export function EssayDesk({ state, onState, onPick, onLoad }: { state: DeskState
         </div>
         <p className="desk-note">The points are ours, weighted by how much each tag matters. No search engine gives marks.</p>
       </div>
+      {writing ? null : <EssaySheet essay={essay} />}
     </div>
   );
 }

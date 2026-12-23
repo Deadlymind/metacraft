@@ -23,6 +23,12 @@
   grid-template-columns: minmax(0, 1fr) 290px;
   gap: 28px 48px;
 }
+.desk > * {
+  grid-area: 1 / 1;
+}
+.desk > .desk-side {
+  grid-column: 2;
+}
 .desk-side {
   display: flex;
   flex-direction: column;
@@ -196,6 +202,9 @@
   .desk {
     grid-template-columns: minmax(0, 1fr);
   }
+  .desk > :is(*, .desk-side) {
+    grid-area: auto;
+  }
   .desk-side {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -203,10 +212,6 @@
   }
   .desk-note {
     grid-column: 1 / -1;
-  }
-  /* Where checking is all there is, the mark and what to do next stand before the long sheet. */
-  :is(.check-page, .window) .desk:has(> .essay) .desk-side {
-    order: -1;
   }
 }
 .essay-more {

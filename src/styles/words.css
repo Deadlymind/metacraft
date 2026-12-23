@@ -1,20 +1,58 @@
-.words h2 {
-  margin-top: 46px;
+/* Pages to read: what it is about stands at the left, the answer beside it. */
+.words {
+  --columns: minmax(0, 5fr) minmax(0, 8fr);
+  --between: clamp(28px, 5vw, 88px);
+  width: 100%;
+  padding: clamp(28px, 5vw, 72px) var(--gutter) 88px;
+}
+.words h1 {
+  max-width: 10em;
+  font-size: clamp(38px, 6vw, 80px);
+  letter-spacing: -0.035em;
+}
+.words-lead {
+  max-width: 34em;
+  margin-top: 20px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.words section {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 12px var(--between);
+  margin-top: clamp(32px, 4.4vw, 60px);
+  border-top: 2px solid var(--ink);
+  padding-top: 18px;
+}
+.words section h2 {
+  max-width: 11em;
   font-size: 28px;
 }
-.words h2 + p,
-.words p + p {
-  margin-top: 12px;
+.words section > div {
+  max-width: 42em;
 }
-.words .btn {
-  margin-top: 18px;
+.words p + :is(p, .btn) {
+  margin-top: 14px;
+}
+.words .btn + p {
+  margin-top: 20px;
+}
+.faq {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: start;
+  gap: 32px var(--between);
+}
+.faq h1 {
+  position: sticky;
+  top: 32px;
+  font-size: clamp(38px, 5.2vw, 72px);
 }
 .words-end {
-  margin-top: 36px;
+  grid-column: 2;
   font-size: 20px;
 }
 .faq-list {
-  margin-top: 36px;
   border-top: 5px solid var(--link);
 }
 .faq-list details {
@@ -57,10 +95,16 @@
 .faq-list p {
   padding-bottom: 22px;
 }
+/* The thread comes in from the edge of the window. */
 .lost-thread {
-  width: 100%;
-  margin-block: 30px 8px;
+  display: block;
+  width: min(1100px, 100% + var(--gutter));
+  margin-block: 24px 20px;
+  margin-inline-start: calc(var(--gutter) * -1);
   overflow: visible;
+}
+[dir="rtl"] .lost-thread {
+  scale: -1 1;
 }
 .lost-thread path {
   fill: none;
@@ -75,4 +119,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+@media (max-width: 860px) {
+  .words {
+    --columns: minmax(0, 1fr);
+  }
+  .faq h1 {
+    position: static;
+  }
+  .words-end {
+    grid-column: auto;
+  }
 }

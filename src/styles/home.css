@@ -85,6 +85,7 @@
   margin: 16px 0 22px;
   font-size: 18px;
   line-height: 1.48;
+  text-wrap: balance;
 }
 .intro .btn {
   min-height: 52px;

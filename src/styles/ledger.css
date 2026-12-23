@@ -3,7 +3,7 @@
 }
 .ledger > li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(220px, 32%);
+  grid-template-columns: 44px minmax(0, 1fr) minmax(min(306px, 42%), 32%);
   column-gap: 12px;
   padding: 16px 0 18px;
   border-bottom: 1px solid var(--line);
@@ -254,6 +254,19 @@
   }
   .many-set.section > :first-child {
     grid-column: 1 / -1;
+  }
+}
+/* The tools in one line, what comes out in the next. */
+@media (max-width: 379px) {
+  .many .bar-btn {
+    padding-inline: 9px;
+  }
+  .many .icon-btn + .bar-btn > svg,
+  .many .bar-out .btn > svg {
+    display: none;
+  }
+  .many .bar-out select {
+    width: 118px;
   }
 }
 @media (max-width: 760px) {

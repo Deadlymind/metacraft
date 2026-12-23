@@ -6,7 +6,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How long should a title and a description be?",
-    a: "Google publishes no limit. It says that it shortens both as needed to fit the width of the device. Measured on a computer, a title has room for about 580 pixels, often 50 to 60 letters, and a description for about 920. MetaCraft measures your text with the widths of the letters themselves, because an M takes three times the room of an i.",
+    a: "Google publishes no limit. It says that it shortens both as needed to fit the width of the device. Measured on a computer, a title has room for about 580 pixels, often 50 to 60 letters, and a description for about 920. MetaCraft measures your text with the widths of the letters themselves, because an M takes nearly four times the room of an i.",
   },
   {
     q: "How close are the drawings to the real thing?",

@@ -17,6 +17,9 @@ export const part = (page: Page, reader: "search" | "tab" | "chat" | "feed" | "v
 export const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+/** The button in the bar. A message may offer another one with the same name. */
+export const undo = (page: Page) => page.locator(".bar").getByRole("button", { name: "Undo" });
+
 /** Which code Copy and Download take. */
 export const codeFor = (page: Page, name: string) => page.getByLabel("Code for").selectOption({ label: name });
 

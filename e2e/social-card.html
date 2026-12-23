@@ -1,0 +1,189 @@
+<!--
+  The picture for shared links: the page with its one sentence at the left, and three readers beside it that show the
+  same sentence as each of them would, the narrow ones cut off. The threads have fixed ends, so the rows have fixed heights.
+-->
+<style>
+  .card {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #f1f1f6;
+    color: #17171f;
+  }
+  .card-sheet {
+    position: absolute;
+    top: 52px;
+    inset-inline-start: 56px;
+    width: 640px;
+    height: 526px;
+    background: #ffffff;
+  }
+  .card-name {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 116px;
+    padding-inline: 34px;
+    border-bottom: 7px solid #1a6b2d;
+    font: 600 40px/1 "Loadout Script", var(--head);
+    letter-spacing: -0.02em;
+  }
+  .card-text {
+    height: 410px;
+    padding: 34px 34px 0;
+    border-bottom: 7px solid #0b24d6;
+    color: #0b24d6;
+    font: 600 76px/1.05 "Loadout Script", var(--head);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  .card-threads {
+    position: absolute;
+    inset: 0;
+    width: 1200px;
+    height: 630px;
+    fill: none;
+    stroke-width: 7;
+  }
+  [dir="rtl"] .card-threads {
+    scale: -1 1;
+  }
+  .card-reader {
+    position: absolute;
+    inset-inline-start: 836px;
+    width: 312px;
+    font: 700 19px/1.25 "Loadout Script", var(--plain);
+  }
+  .card-chat {
+    top: 52px;
+    border: 9px solid #551a8b;
+    border-radius: 24px;
+    border-end-start-radius: 0;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .card-chat svg {
+    display: block;
+    width: 100%;
+  }
+  .card-chat p {
+    display: -webkit-box;
+    height: 71px;
+    margin: 0 0 11px;
+    padding: 12px 14px 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .card-search {
+    top: 364px;
+    height: 112px;
+    padding: 20px 18px 0;
+    background: #ffffff;
+  }
+  .card-search span,
+  .card-search p,
+  .card-tab p {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-search span {
+    color: #1a6b2d;
+    font-size: 17px;
+    font-weight: 400;
+    direction: ltr;
+    text-align: start;
+  }
+  [dir="rtl"] .card-search span {
+    text-align: end;
+  }
+  .card-search p {
+    margin-top: 6px;
+    color: #0b24d6;
+    font-size: 26px;
+    font-weight: 400;
+  }
+  .card-tab {
+    top: 510px;
+    height: 68px;
+    padding: 12px 12px 0;
+    background: #dcdce8;
+  }
+  .card-tab p {
+    width: 224px;
+    height: 56px;
+    padding-inline: 16px;
+    border-radius: 12px 12px 0 0;
+    background: #ffffff;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 56px;
+    text-overflow: clip;
+    mask-image: linear-gradient(90deg, #000 78%, transparent 96%);
+  }
+  [dir="rtl"] .card-tab p {
+    mask-image: linear-gradient(270deg, #000 78%, transparent 96%);
+  }
+  html:is([lang="de"], [lang="tr"], [lang="uk"], [lang="ru"], [lang="pl"], [lang="nl"], [lang="id"]) .card-text {
+    font-size: 66px;
+  }
+  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
+    font-size: 70px;
+    line-height: 1.36;
+    letter-spacing: 0;
+  }
+  html:is([lang="ja"], [lang="ko"], [lang="zh"]) .card-text {
+    font-size: 68px;
+    line-height: 1.24;
+    letter-spacing: 0;
+  }
+  html[lang="vi"] .card-text {
+    line-height: 1.16;
+  }
+</style>
+<div class="card">
+  <div class="card-sheet">
+    <p class="card-name"><img src="/kit/icons/metacraft.svg" alt="" width="58" height="58">{{name}}</p>
+    <p class="card-text" data-fit>{{text}}</p>
+  </div>
+  <svg class="card-threads" viewBox="0 0 1200 630" aria-hidden="true">
+    <g stroke="#f1f1f6" stroke-width="17">
+      <path d="M696 164.500C776 164.500 748 393 836 393" />
+      <path d="M696 574.500C790 574.500 744 263 836 263" />
+      <path d="M696 574.500C790 574.500 756 426 836 426" />
+      <path d="M696 574.500C780 574.500 760 548 836 548" />
+    </g>
+    <path d="M696 164.500C776 164.500 748 393 836 393" stroke="#1a6b2d" />
+    <g stroke="#0b24d6">
+      <path d="M690 574.500C790 574.500 744 263 836 263" />
+      <path d="M690 574.500C790 574.500 756 426 836 426" />
+      <path d="M690 574.500C780 574.500 760 548 836 548" />
+    </g>
+  </svg>
+  <div class="card-reader card-chat">
+    <svg viewBox="0 0 1200 630" aria-hidden="true">
+      <path d="M0 0h1200v630H0z" fill="#f3b63f" />
+      <path d="M0 512h1200v118H0z" fill="#c9771b" />
+      <path d="M850 60h230v250H850z" fill="#fdf0cf" />
+      <path d="M957 60h16v250h-16zM850 176h230v14H850z" fill="#c9771b" />
+      <path d="M744 556c124 26 236 8 256-78 12-54-46-70-58-26" fill="none" stroke="#474a61" stroke-width="50" stroke-linecap="round" />
+      <path d="M418 578c-40-168 34-286 182-286s224 118 182 286z" fill="#5a5e78" />
+      <path d="M496 226 474 84l112 68h36l104-62-22 140z" fill="#5a5e78" />
+      <ellipse cx="600" cy="240" rx="112" ry="100" fill="#5a5e78" />
+      <path d="M600 330v96M548 352q52 34 104 0M536 408q64 40 128 0M528 468q72 44 144 0" fill="none" stroke="#3b3e54" stroke-width="15" stroke-linecap="round" />
+      <path d="M566 172v40M600 162v52M634 172v40" stroke="#3b3e54" stroke-width="13" stroke-linecap="round" />
+      <path d="M0 470h92c30 0 30 40 66 52 46 16 78 24 78 62H0z" fill="#b3261e" />
+      <path d="M0 572h238v26H0z" fill="#fdf0cf" />
+    </svg>
+    <p>{{text}}</p>
+  </div>
+  <div class="card-reader card-search">
+    <span>metacraft.deadlymind.com</span>
+    <p>{{text}}</p>
+  </div>
+  <div class="card-reader card-tab"><p>{{text}}</p></div>
+</div>

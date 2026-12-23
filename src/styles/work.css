@@ -869,6 +869,8 @@ dialog.window.wide {
     position: static;
   }
   .work-tabs [role="tab"] {
+    flex-direction: row;
+    gap: 7px;
     min-height: 44px;
   }
   .work-tabs svg {
