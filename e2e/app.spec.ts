@@ -119,7 +119,7 @@ test("marks what is wrong and puts it right", async ({ page }) => {
   await expect(page.getByText("Some of it is still from the example, see “Checks”.")).toBeVisible();
   await view(page, "Checks").click();
   for (let left = 4; left; left -= 1) {
-    await leftover.first().getByRole("button", { name: "Empty" }).click();
+    await leftover.first().getByRole("button", { name: "Empty" }).press("Enter");
     await expect(leftover).toHaveCount(left - 1);
   }
   expect(await copied(page)).not.toMatch(/example\.com|Nell Quill|Regrets|\bcat\b/i);
@@ -443,6 +443,34 @@ test("builds structured data and says what a search engine misses", async ({ pag
   expect(event).toMatchObject({ "@context": "https://schema.org", "@type": "Event", name: "Night of Tea", startDate: "2027-05-21T19:30", location: { "@type": "Place", name: "Halfway Hall", address: { addressLocality: "Leeds" } } });
 });
 
+test("takes a double click for one press", async ({ page }) => {
+  await open(page, "/generator/");
+  const slowly = { delay: 60 };
+  // The second half would fall on the veil and close the window again.
+  await button(page, "Import HTML").dblclick(slowly);
+  await expect(dialog(page, "Import HTML")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "Projects").click();
+  await button(page, "Save").dblclick(slowly);
+  await expect(page.getByText(/^Saved “.*” in this browser\.$/)).toBeVisible();
+  await expect(page.getByText(/^Saved in place of/)).toHaveCount(0);
+  await expect(dialog(page, "Projects").locator(".projects > li")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // Each line that goes makes the next one move up, right under the pointer.
+  await section(page, "Languages").click();
+  for (let count = 0; count < 3; count += 1) await button(page, "Add a language").click();
+  await button(page, "Remove language 1").dblclick(slowly);
+  await expect(page.locator(".rows > li")).toHaveCount(2);
+
+  await page.goto("/pages/");
+  await expect(page.locator(".many-find")).toContainText("6 pages");
+  await button(page, "Remove page 2").dblclick(slowly);
+  await expect(page.locator(".many-find")).toContainText("5 pages");
+  await button(page, "Add a page").dblclick(slowly);
+  await expect(page.locator(".many-find")).toContainText("6 pages");
+  await expect(page.locator('[data-page="1"]').getByLabel("Title")).toBeFocused();
+});
+
 test("writes robots.txt and a sitemap for the whole site", async ({ page }) => {
   await open(page, "/generator/");
   await field(page, "Address").fill("https://tea.example/en/");
@@ -463,10 +491,10 @@ test("checks a whole list of pages and hands out a file for each", async ({ page
   await button(page, "Paste a table").click();
   const paste = dialog(page, "Paste a table");
   await expect(paste.getByRole("textbox")).toBeFocused();
-  await expect(button(page, "Take over the pages")).toBeDisabled();
+  await expect(button(page, "Load the pages")).toBeDisabled();
   await paste.getByRole("textbox").fill("Title\tDescription\tURL\nTea\tA cup, with milk.\t/tea/\nCoffee\tA cup, without.\t/coffee/\nTea\tA cup, with ice.\t/tea/\n");
-  await button(page, "Take over 3 pages").click();
-  await expect(page.getByText("Took over 3 pages.")).toBeVisible();
+  await button(page, "Load 3 pages").click();
+  await expect(page.getByText("Loaded 3 pages.")).toBeVisible();
   await expect(page.locator(".many-find")).toContainText("3 pages");
   const line = (number: number) => page.locator(`[data-page="${number}"]`);
   await expect(line(1)).toContainText("The same title as page 3.");

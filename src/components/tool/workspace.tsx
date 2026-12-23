@@ -49,7 +49,7 @@ const watchWidth = (tell: () => void) => {
 const widthNow = (): "small" | "medium" | "wide" => (matchMedia(widths.wide).matches ? "wide" : matchMedia(widths.medium).matches ? "medium" : "small");
 
 const loadedText = (before: string | undefined, notes: number): string =>
-  !before ? t("The page from before is open.") : notes ? plural(notes, "Loaded the tags. {count} remark is under “Compare”.", "Loaded the tags. {count} remarks are under “Compare”.") : t("Loaded the tags. “Compare” shows what changes.");
+  !before ? t("Your earlier page is open again.") : notes ? plural(notes, "Loaded the tags. {count} remark is under “Compare”.", "Loaded the tags. {count} remarks are under “Compare”.") : t("Loaded the tags. “Compare” shows what changes.");
 
 /** Which reader stays in sight on a phone while a section is being filled in. */
 const besides: Partial<Record<Section, ReaderId>> = { page: "search", robots: "search", icons: "tab", data: "search" };
@@ -264,7 +264,7 @@ export function Workspace() {
   const fixEverything = () => {
     const { project: next, count } = fixAll(work.project, facts, (one) => localizedProject(one, lang));
     change(() => next);
-    toast.success(plural(count, "Put {count} thing right.", "Put {count} things right."), { id: "fixed", action: { label: "Undo", onClick: doc.undo } });
+    toast.success(plural(count, "Fixed {count} thing.", "Fixed {count} things."), { id: "fixed", action: { label: "Undo", onClick: doc.undo } });
   };
   const copyCode = () => void copy(code, wrong ? plural(wrong, "Copied, with {count} mistake. It is under “Checks”.", "Copied, with {count} mistakes. They are under “Checks”.") : left.length ? t("Copied {name}. Some of it is still from the example, see “Checks”.", { name: output.name }) : t("Copied {name}.", { name: output.name }));
   const download = () => save(new Blob([code], { type: `${output.type};charset=utf-8` }), output.file);
@@ -392,7 +392,7 @@ export function Workspace() {
               </option>
             ))}
           </select>
-          <button type="button" className="icon-btn bar-download" disabled={empty} onClick={download} aria-label={t("Download {name}", { name: output.file })} title={t("Download {name}", { name: output.file })}>
+          <button type="button" className="icon-btn bar-download" data-once="" disabled={empty} onClick={download} aria-label={t("Download {name}", { name: output.file })} title={t("Download {name}", { name: output.file })}>
             <ArrowDownToLine size={21} aria-hidden="true" />
           </button>
           <button type="button" className="btn main" disabled={empty} title={empty ? t("There is no code to copy yet.") : undefined} onClick={copyCode}>
@@ -455,7 +455,7 @@ export function Workspace() {
       {open === "projects" ? (
         <ProjectsWindow
           work={work}
-          onOpen={(next, name) => replace(next, name ? t("Opened “{name}”.", { name }) : t("The page from before is open."))}
+          onOpen={(next, name) => replace(next, name ? t("Opened “{name}”.", { name }) : t("Your earlier page is open again."))}
           onNamed={(name) => doc.amend((now) => ({ ...now, name }))}
           onClose={() => setOpen(null)}
         />

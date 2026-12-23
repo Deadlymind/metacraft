@@ -292,7 +292,7 @@ function RowTools({ name, index, count, onMove, onRemove }: { name: string; inde
           </button>
         </>
       ) : null}
-      <button type="button" className="icon-btn" onClick={onRemove} aria-label={t("Remove {name}", { name })} title={t("Remove")}>
+      <button type="button" className="icon-btn" data-once="" onClick={onRemove} aria-label={t("Remove {name}", { name })} title={t("Remove")}>
         <Trash2 size={18} aria-hidden="true" />
       </button>
     </span>
@@ -318,7 +318,7 @@ export function LanguagesForm({ onCheck, ...props }: FormProps & { onCheck: () =
       <p>The same page in other languages. Every version carries the same list, and each one has to link back.</p>
       <ol className="rows">
         {items.map((item, index) => {
-          const name = item.lang.trim() || String(index + 1);
+          const name = item.lang.trim() || t("language {number}", { number: index + 1 });
           const issue = first(issues, `languages.${index}.lang`) ?? first(issues, `languages.${index}.url`);
           return (
             <li key={index} className="row-card" data-field={`languages.${index}.lang`}>

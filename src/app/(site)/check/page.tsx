@@ -15,7 +15,7 @@ export default function Page() {
     <main id="content" className="check-page">
       <div className="check-top">
         <h1>Check a page</h1>
-        <p>Paste a head or a whole page. The marks stand in the line they are about.</p>
+        <p>Paste a head or a whole page. Each remark appears beside its line.</p>
       </div>
       <CheckDesk />
     </main>

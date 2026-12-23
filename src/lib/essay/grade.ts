@@ -95,7 +95,7 @@ const faults: Record<Fault, string> = {
   empty: "This block of structured data is empty.",
   escape: "A backslash needs a letter after it that JSON knows, or a second backslash.",
   break: "A line break inside a text. Write it as \\n.",
-  space: "An odd space that JSON does not know. They come along when code is copied from a web page. Delete it and type a new one.",
+  space: "An odd space that JSON does not know. It often comes along when code is copied from a web page. Delete it and type a new one.",
 };
 export const faultText = (fault: Fault): string => t(faults[fault]);
 
@@ -127,7 +127,7 @@ export function gradeEssay(html: string): Essay {
   // Tags that stand in the body of the page. Structured data may.
   const below = end.why === "closed" || end.why === "body" ? late.filter((part) => head.body !== null && part.from >= head.body && !isJsonLd(part)) : [];
   if (below.length) points.head = Math.min(points.head, 3);
-  for (const part of below.slice(0, 4)) mark(`below-${part.from}`, "wrong", range(part), t("This stands in the body of the page. Most readers look for it only in the head."));
+  for (const part of below.slice(0, 4)) mark(`below-${part.from}`, "wrong", range(part), t("This is in the body of the page. Most readers look for it only in the head."));
   for (const part of everything(head)) {
     // Inside straight quotation marks a curly one is part of the text.
     const curly = part.attributes.find(({ value, valueFrom }) => /^[“”„«»]/.test(value) && !/["']/.test(html.charAt(valueFrom - 1)));
@@ -142,7 +142,7 @@ export function gradeEssay(html: string): Essay {
     mark("charset", "doubt", range(charset), t("HTML knows only utf-8 today. Older encodings lose emoji and many letters."));
   } else if (new TextEncoder().encode(html.slice(0, charset.to)).length > 1024) {
     points.charset = 1;
-    mark("charset", "doubt", range(charset), t("Too late: this has to stand within the first 1024 bytes of the page."));
+    mark("charset", "doubt", range(charset), t("Too late: this has to come within the first 1024 bytes of the page."));
   } else full("charset");
   const [viewport] = metas(head, "viewport");
   if (!viewport?.value) gap("viewport", '<meta name="viewport" content="width=device-width, initial-scale=1">', t("Without it, phones show the page as a tiny desktop page."));
@@ -159,7 +159,7 @@ export function gradeEssay(html: string): Essay {
     if (root) mark("lang", "doubt", valueOf(root, "lang"), t("This is not a language tag. Use a form such as en or en-GB."));
   } else {
     full("lang");
-    if (root) mark("lang", "good", range(root), t("The language is named."));
+    if (root) mark("lang", "good", range(root), t("The language is set."));
   }
 
   // The title and the description
@@ -232,7 +232,7 @@ export function gradeEssay(html: string): Essay {
     const cost = Math.min(3, points.once);
     points.once -= cost;
     const before = marks.length;
-    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), name === 'rel="canonical"' ? t("There is already a canonical address in line {line}. When two of them differ, Google may ignore both.", { line: found[0].part.line }) : t("“{name}” is already in line {line}. Everybody picks one of the two, usually the first.", { name, line: found[0].part.line }));
+    for (const { part } of found.slice(1)) mark(`twice-${name}-${part.from}`, "wrong", range(part), name === 'rel="canonical"' ? t("There is already a canonical address in line {line}. When two of them differ, Google may ignore both.", { line: found[0].part.line }) : t("“{name}” is already in line {line}. Most readers pick one of the two, usually the first.", { name, line: found[0].part.line }));
     marks[before].lost = cost;
   }
 
@@ -245,7 +245,7 @@ export function gradeEssay(html: string): Essay {
   if (og("ogTitle", "og:title", t("Link cards fall back to the title of the page, with everything that hangs on it."))) full("ogTitle");
   if (og("ogDescription", "og:description", t("Link cards show no text, or take the first one they find."))) full("ogDescription");
   const picture = metas(head, "og:image", "og:image:url", "og:image:secure_url").find(({ value }) => value);
-  if (!picture) gap("ogImage", '<meta property="og:image" content="https://…">', metas(head, "twitter:image", "twitter:image:src").some(({ value }) => value) ? t("Only X reads twitter:image. Everywhere else the link has no picture.") : t("Shared links will have no picture."));
+  if (!picture) gap("ogImage", '<meta property="og:image" content="https://…">', metas(head, "twitter:image", "twitter:image:src").some(({ value }) => value) ? t("X and a few others read twitter:image. Most apps look for og:image and show no picture.") : t("Shared links will have no picture."));
   else {
     const where = valueOf(picture.part, "content");
     if (!isAbsoluteUrl(picture.value)) {

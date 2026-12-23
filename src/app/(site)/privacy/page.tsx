@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <main id="content" className="words">
       <h1>Your page stays on your device</h1>
-      <p className="words-lead">MetaCraft has no server that could receive a page. What you type, paste or add is worked on by your own browser, and nobody else gets to see it.</p>
+      <p className="words-lead">MetaCraft has no server that could receive a page. What you type, paste or add is handled by your own browser, and nobody else gets to see it.</p>
 
       <section>
         <h2>What this browser keeps</h2>
@@ -48,8 +48,9 @@ export default function Page() {
         <h2>See for yourself</h2>
         <div>
           <p>
-            <a href={site.source}>The source code is public</a>. This page was last changed on 23 December 2026.
+            <a href={site.source}>The source code is public.</a>
           </p>
+          <p>This page was last changed on 23 December 2026.</p>
         </div>
       </section>
     </main>

@@ -53,7 +53,7 @@
   flex: 1 0 100%;
   font-weight: 500;
 }
-.ask .btn {
+.words .ask .btn {
   margin: 0;
 }
 .ask:focus {

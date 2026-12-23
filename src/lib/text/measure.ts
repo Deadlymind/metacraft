@@ -51,11 +51,10 @@ export function widthOf(text: string, px: number, weight: Weight = "regular"): n
 /** One line, without line breaks and doubled spaces. */
 export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
+/** Making one takes longer than using it a hundred times. */
+const segmenter = "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 /** What a person counts as one letter, also for an emoji made of several signs. */
-const letters = (text: string): string[] => {
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), ({ segment }) => segment);
-  return Array.from(text);
-};
+const letters = (text: string): string[] => (segmenter ? Array.from(segmenter.segment(text), ({ segment }) => segment) : Array.from(text));
 
 export type Cut = {
   /** What can be seen, line by line. The last one ends in "…" when something is missing. */

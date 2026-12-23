@@ -70,7 +70,7 @@ export function audit(project: Project, { picture = null, today = "", left = [] 
     const says = own.slice(0, own.length > 3 ? 2 : 3).map((path) => `“${brief(valueAt(project, path))}”`);
     if (own.length > 3) says.push(plural(own.length - 2, "{count} more", "{count} more"));
     const values = new Intl.ListFormat(visitorLocale(), { type: "conjunction" }).format(says);
-    issues.push({ id: `example:${part}`, level: "warn", section: part, field: own[0], text: t("Still from the example: {values}.", { values }), fix: { label: own.length > 1 ? t("Empty them") : t("Empty it"), apply: (now) => emptied(now, own) } });
+    issues.push({ id: `example:${part}`, level: "warn", section: part, field: own[0], text: t("Still from the example: {values}.", { values }), fix: { label: own.length > 1 ? t("Empty these fields") : t("Empty this field"), apply: (now) => emptied(now, own) } });
   }
 
   // What people read first

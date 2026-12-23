@@ -9,11 +9,14 @@ import { LoadoutButton } from "@/kit";
 import { pages, site } from "@/lib/site";
 import { ThemeButton } from "./theme-button";
 
+/** The tools use the whole window, and so does the header above them. */
+const wide = ["/generator/", "/pages/"];
+
 export function Header() {
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);
   return (
-    <header className="top">
+    <header className="top" data-wide={wide.includes(path) || undefined}>
       <a className="skip" href="#content">
         Skip to the content
       </a>

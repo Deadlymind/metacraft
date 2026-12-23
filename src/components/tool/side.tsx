@@ -33,7 +33,7 @@ export function CodePane({ output, code, project }: { output: Output; code: stri
           </code>
         </pre>
       ) : (
-        <p className="empty">Nothing to write yet. Switch on a type under “Structured data”.</p>
+        <p className="empty">Nothing here yet. Switch on a type under “Structured data”.</p>
       )}
       {lines > mostLines ? <p translate="no">{t("The first {shown} of {count} lines. Copy and Download take all of them.", { shown: mostLines, count: lines })}</p> : null}
     </div>

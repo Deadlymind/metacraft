@@ -2,7 +2,7 @@
 import { plural, t } from "@/i18n";
 import { letterOf, readTable } from "@/lib/files/csv";
 import { namer } from "@/lib/files/zip";
-import { descriptionReport, titleReport } from "@/lib/meta/lengths";
+import { descriptionReport, type LengthReport, titleReport } from "@/lib/meta/lengths";
 import { outputOf, type OutputId } from "@/lib/meta/outputs";
 import { renderSitemapXml } from "@/lib/meta/files";
 import { effective } from "@/lib/meta/tags";
@@ -66,35 +66,47 @@ export const rowsFrom = ({ rows, map }: Sheet, next = 1): Pages => {
 export type RowFinding = { column: Column; level: "error" | "warn"; text: string };
 export type RowReport = { id: number; title: number; description: number; findings: RowFinding[] };
 
+type Measured = Pick<LengthReport, "status" | "px" | "lost">;
+/** Measuring takes the longest. While somebody types, all pages but one keep their numbers. */
+const measured = new WeakMap<PageRow, { title: Measured; description: Measured }>();
+function measure(row: PageRow) {
+  const known = measured.get(row) ?? { title: titleReport(row.title), description: descriptionReport(row.description) };
+  measured.set(row, known);
+  return known;
+}
+
 /** Checks every page by itself and against all the others. */
 export function checkPages(rows: readonly PageRow[], base: Project): RowReport[] {
-  const same = (column: "title" | "description" | "url") => {
-    const seen = new Map<string, number[]>();
-    rows.forEach((row, index) => {
-      const key = column === "url" ? plainUrl(fullAddress(row.url, base)) || row.url.trim() : row[column].trim().toLowerCase();
-      if (key) seen.set(key, [...(seen.get(key) ?? []), index + 1]);
+  const urls = rows.map((row) => fullAddress(row.url, base));
+  /** For every page the number of another one that says the same, or undefined. */
+  const twinsOf = (words: string[]) => {
+    const seen = new Map<string, [first: number, second?: number]>();
+    words.forEach((key, index) => {
+      const before = seen.get(key);
+      if (!before) seen.set(key, [index + 1]);
+      else before[1] ??= index + 1;
     });
-    return (row: PageRow) => seen.get(column === "url" ? plainUrl(fullAddress(row.url, base)) || row.url.trim() : row[column].trim().toLowerCase()) ?? [];
+    return words.map((key, index) => (key ? seen.get(key)?.find((one) => one !== index + 1) : undefined));
   };
-  const [titles, descriptions, addresses] = [same("title"), same("description"), same("url")];
+  const titles = twinsOf(rows.map((row) => row.title.trim().toLowerCase()));
+  const descriptions = twinsOf(rows.map((row) => row.description.trim().toLowerCase()));
+  const addresses = twinsOf(rows.map((row, index) => plainUrl(urls[index]) || row.url.trim()));
   return rows.map((row, index) => {
     const findings: RowFinding[] = [];
     const add = (column: Column, level: RowFinding["level"], text: string) => findings.push({ column, level, text });
-    const other = (list: number[]) => list.find((one) => one !== index + 1);
-    const title = titleReport(row.title);
-    const description = descriptionReport(row.description);
+    const { title, description } = measure(row);
     if (title.status === "empty") add("title", "error", t("The title is missing."));
     else if (title.status === "long") add("title", "warn", t("{width} pixels wide, with room for about 580. Lost: “{lost}”.", { width: title.px, lost: title.lost }));
-    const twin = other(titles(row));
+    const twin = titles[index];
     if (twin) add("title", "error", t("The same title as page {number}.", { number: twin }));
     if (description.status === "empty") add("description", "warn", t("The description is missing."));
     else if (description.status === "long") add("description", "warn", t("{width} pixels wide, with room for about 920.", { width: description.px }));
-    const echo = other(descriptions(row));
+    const echo = descriptions[index];
     if (echo) add("description", "warn", t("The same description as page {number}.", { number: echo }));
     if (!row.url.trim()) add("url", "warn", t("The address is missing, so the canonical link is left out."));
-    else if (!fullAddress(row.url, base)) add("url", "error", t("Not a full address. Start it with https://, or give the address of the site above."));
-    else if (isPrivateAddress(fullAddress(row.url, base))) add("url", "error", t("Only your own computer or network can reach this address."));
-    const double = other(addresses(row));
+    else if (!urls[index]) add("url", "error", t("Not a full address. Start it with https://, or give the address of the site above."));
+    else if (isPrivateAddress(urls[index])) add("url", "error", t("Only your own computer or network can reach this address."));
+    const double = addresses[index];
     if (double) add("url", "error", t("The same address as page {number}.", { number: double }));
     if (row.image.trim() && !fullAddress(row.image, base)) add("image", "warn", t("Link cards need the full address of the picture, starting with https://."));
     else if (isSvg(row.image)) add("image", "warn", t("SVG is not accepted as a social image by most platforms. Export it as PNG or JPEG."));

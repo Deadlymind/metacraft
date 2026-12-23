@@ -335,13 +335,12 @@ code {
     border-top: 1px solid var(--line);
   }
 }
-/* The generator and the table use the whole window. */
-:root:has(.work, .many) .top {
+.top[data-wide] {
   padding-inline: var(--side);
 }
 @media (max-width: 620px) {
   .top,
-  :root:has(.work, .many) .top {
+  .top[data-wide] {
     gap: 6px;
     padding-inline: 12px;
   }

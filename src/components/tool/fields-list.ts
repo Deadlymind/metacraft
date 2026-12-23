@@ -90,7 +90,7 @@ export const robotsFields: readonly MetaSpec[] = [
   { key: "maxImagePreview", name: "Largest picture", hint: "Writes max-image-preview.", type: "choice", choices: [["", "Not set"], ["none", "None"], ["standard", "Standard"], ["large", "Large"]] },
   { key: "unavailableAfter", name: "Last day in search results", hint: "Writes unavailable_after.", placeholder: "2027-12-31" },
   { key: "bingTraining", name: "Training of AI models at Bing", type: "choice", choices: [["", "Not set"], ["disallow", "Not allowed"]], hint: "Microsoft follows these two rules from 1 February 2027, in its own products only." },
-  { key: "bingGrounding", name: "AI answers at Bing", type: "choice", choices: [["", "Not set"], ["disallow", "Not allowed"], ["disallowextended", "Not allowed, wide"]] },
+  { key: "bingGrounding", name: "AI answers at Bing", type: "choice", choices: [["", "Not set"], ["disallow", "Not allowed"], ["disallowextended", "Not allowed, extended"]] },
   { key: "noarchive", name: "No cached copy", type: "check", hint: "Writes noarchive. Google ignores it since it stopped keeping copies." },
 ];
 

@@ -44,7 +44,7 @@ export function Maker({ words, onUse }: { words: Words; onUse: (file: File) => v
         <button type="button" className="btn" onClick={() => file().then((made) => made && onUse(made))}>
           Use it on the page above
         </button>
-        <button type="button" className="act" onClick={() => file().then((made) => made && save(made, made.name))}>
+        <button type="button" className="act" data-once="" onClick={() => file().then((made) => made && save(made, made.name))}>
           <ImageDown size={18} aria-hidden="true" />
           Save the picture
         </button>

@@ -63,11 +63,13 @@ export function ManyPages() {
     toast.success(t("Removed “{name}”.", { name: row.title || row.url || t("Untitled") }), { action: { label: "Undo", onClick: doc.undo } });
   };
   const add = () => {
-    const row: PageRow = { id: list.next, title: "", description: "", url: "", image: "", alt: "" };
-    doc.set((now) => ({ ...now, rows: [row, ...now.rows], next: now.next + 1 }));
+    // A page that is still empty at the top is the one that was just added.
+    const [first] = list.rows;
+    const empty = first && columns.every(({ id }) => !first[id].trim());
+    if (!empty) doc.set((now) => ({ ...now, rows: [{ id: now.next, title: "", description: "", url: "", image: "", alt: "" }, ...now.rows], next: now.next + 1 }));
     setQuery("");
     setOnly("all");
-    setEditing(row.id);
+    setEditing(empty ? first.id : list.next);
   };
   const takeOver = (sheet: Sheet, how: "replace" | "add") => {
     const found = rowsFrom(sheet, how === "add" ? list.next : 1);
@@ -77,7 +79,7 @@ export function ManyPages() {
     setPasting(null);
     setEditing(null);
     setMost(batch);
-    toast.success(t("Took over {pages}.", { pages: pagesCount(found.rows.length) }), {
+    toast.success(t("Loaded {pages}.", { pages: pagesCount(found.rows.length) }), {
       description: rows.length > kept.length ? t("Only the first {count} were kept.", { count: mostPages }) : undefined,
       action: { label: "Undo", onClick: doc.undo },
     });
@@ -148,7 +150,7 @@ export function ManyPages() {
             </option>
             <option value="csv">The table (CSV)</option>
           </select>
-          <button type="button" className="btn main" disabled={none} title={none ? t("There is no page in the list yet.") : undefined} onClick={download}>
+          <button type="button" className="btn main" data-once="" disabled={none} title={none ? t("There is no page in the list yet.") : undefined} onClick={download}>
             <ArrowDownToLine size={18} aria-hidden="true" />
             Download
           </button>
@@ -163,7 +165,7 @@ export function ManyPages() {
           <p className="many-left">
             {t("Still from the example: {values}.", { values: new Intl.ListFormat(locale(), { type: "conjunction" }).format(left.map((value) => `“${value}”`)) })}{" "}
             <button type="button" className="act" onClick={() => doc.set(withoutLeft)}>
-              {left.length > 1 ? "Empty them" : "Empty it"}
+              {left.length > 1 ? "Empty these fields" : "Empty this field"}
             </button>
           </p>
         ) : null}
@@ -319,7 +321,7 @@ function TableWindow({ start, fresh, onPick, onTake, onClose }: { start: string;
       ) : null}
       <div className="row window-acts">
         <button type="button" className="btn main" disabled={!useful} onClick={() => onTake(sheet, "replace")}>
-          {!useful ? "Take over the pages" : fresh ? plural(rows.length, "Take over {count} page", "Take over {count} pages") : plural(rows.length, "Replace the list with {count} page", "Replace the list with {count} pages")}
+          {!useful ? "Load the pages" : fresh ? plural(rows.length, "Load {count} page", "Load {count} pages") : plural(rows.length, "Replace the list with {count} page", "Replace the list with {count} pages")}
         </button>
         {fresh ? null : (
           <button type="button" className="btn" disabled={!useful} onClick={() => onTake(sheet, "add")}>
