@@ -60,6 +60,12 @@
   font-size: 15px;
   white-space: nowrap;
 }
+/* Where there is no room for the whole sentence, it ends in dots. */
+.saved > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .saved b {
   overflow: hidden;
   color: var(--ink);

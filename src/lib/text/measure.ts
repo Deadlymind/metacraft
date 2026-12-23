@@ -15,6 +15,8 @@ function others(text: string, px: number, weight: Weight): number {
   if (context === undefined) context = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (context) {
     // The same typefaces as --plain in src/styles/base.css.
+    // Urdu and Arabic share their letters, but on many devices not the typeface. The canvas has to know the language, too.
+    Object.assign(context, { lang: document.documentElement.lang });
     context.font = `${weight === "bold" ? "bold " : ""}${px}px Arial, "Liberation Sans", Arimo, Helvetica, sans-serif`;
     return context.measureText(text).width;
   }
